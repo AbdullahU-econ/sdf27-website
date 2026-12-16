@@ -6,14 +6,12 @@
 
 ---
 
-## 🌐 Siteyi Doğrudan Aç / Open Live Website
+## 🌐 Canlı Web Sitesi / Live Website
 
-- **🚀 Anında Önizleme (Ek ayar gerektirmez):**  
-  👉 **[SDF '27 Web Sitesini Aç (RawGitHack)](https://raw.githack.com/AbdullahU-econ/sdf27-website/main/index.html)**
+👉 **[Sarajevo Diplomacy Forum '27 — Canlı Siteyi Aç](https://abdullahu-econ.github.io/sdf27-website/)**
 
-- **🏛️ Resmî GitHub Pages Adresi:**  
-  👉 **[https://abdullahu-econ.github.io/sdf27-website/](https://abdullahu-econ.github.io/sdf27-website/)**  
-  *(İlk seferde etkinleştirmek için: [Settings → Pages](https://github.com/AbdullahU-econ/sdf27-website/settings/pages) → **Branch: `main` / `/ (root)`** → **Save**)*
+- **Resmî GitHub Pages Adresi:** https://abdullahu-econ.github.io/sdf27-website/
+- **Yedek Anında Önizleme:** https://raw.githack.com/AbdullahU-econ/sdf27-website/main/index.html
 
 ---
 
