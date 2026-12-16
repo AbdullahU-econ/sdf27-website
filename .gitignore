@@ -1,0 +1,11 @@
+# Non-production drafts, screenshots, and source documents
+Ekran görüntüsü *.png
+*.docx
+sdf_27_resmi_bayrak_emberi.html
+un-courtyard-bg.jpg
+_audit_*.html
+
+# OS metadata
+.DS_Store
+Thumbs.db
+desktop.ini
