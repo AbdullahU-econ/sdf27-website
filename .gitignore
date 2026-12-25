@@ -5,6 +5,10 @@ sdf_27_resmi_bayrak_emberi.html
 un-courtyard-bg.jpg
 _audit_*.html
 
+# Knowledge graph and agent memory
+graphify-out/
+.agents/
+
 # OS metadata
 .DS_Store
 Thumbs.db
