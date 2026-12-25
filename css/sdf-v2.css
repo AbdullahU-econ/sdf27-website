@@ -1422,7 +1422,7 @@ body.is-modal-open .chamber-pull-tab:not(.is-dragging) {
   position: fixed;
   inset: 0;
   z-index: 75;
-  background-color: #07101E;
+  background: linear-gradient(180deg, #8AB4DF 0%, #C9DCEF 45%, #E1DFD8 55%, #D9D4C9 100%);
   transform: translate3d(-100%, 0, 0);
   visibility: hidden;
   pointer-events: none;
@@ -1443,30 +1443,38 @@ body.is-modal-open .chamber-pull-tab:not(.is-dragging) {
   transition: none !important;
 }
 
-/* Real UN Headquarters Visitors' Flag Plaza Backdrop (daylight, granite pavement, Secretariat tower & trees).
-   js/hall-stage.js syncs background-size/position so the photo horizon locks to the 3D camera horizon. */
+/* Authentic United Nations Palais des Nations (Geneva) Upper-Horizon Panorama Vista.
+   js/hall-stage.js dynamically locks height to terraceY + 6px above the 3D travertine terrace. */
 .chamber-rotunda-bg {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 56%;
+  overflow: hidden;
   z-index: 1;
   pointer-events: none;
-  background-color: #B1AFAE;
-  background-image:
-    url('../assets/un-plaza-bg.jpg'),
-    linear-gradient(180deg, #A9C6E4 0%, #CFDDEA 40%, #8E9C8A 55%, #B9B7B5 56%, #B1AFAE 100%);
-  background-repeat: no-repeat, no-repeat;
-  background-size: cover, cover;
-  background-position: center 42%, center;
+  background-color: #9EC0E4;
+  background-image: url('../assets/un-palais-vista.jpg');
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: 50% bottom;
 }
 
-/* Gentle atmospheric grade: crisp foreground granite, legible top bar */
+/* Subtle top-bar readability scrim + sunlit lower-horizon feather into 3D travertine terrace */
 .chamber-rotunda-bg::after {
   content: '';
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(180deg, rgba(8, 16, 30, 0.44) 0%, rgba(8, 16, 30, 0.10) 12%, rgba(8, 16, 30, 0) 24%),
-    radial-gradient(ellipse 120% 90% at 45% 55%, rgba(0, 0, 0, 0) 64%, rgba(10, 18, 32, 0.16) 100%);
+  background: linear-gradient(
+    180deg,
+    rgba(8, 18, 34, 0.44) 0%,
+    rgba(8, 18, 34, 0.12) 18%,
+    rgba(232, 240, 250, 0) 36%,
+    rgba(226, 224, 217, 0) 86%,
+    rgba(226, 224, 217, 0.45) 95%,
+    rgba(225, 222, 214, 0.88) 100%
+  );
 }
 
 .chamber-stage-area {
@@ -1766,18 +1774,37 @@ body.is-modal-open .chamber-pull-tab:not(.is-dragging) {
   -webkit-backdrop-filter: blur(10px);
 }
 
-/* Tablet & Mobile Stacked Chamber Layout (< 960px) */
+/* Compact Side-Pane / Tablet Topbar Adjustment (680px - 959px) */
 @media (max-width: 959px) {
   .chamber-topbar {
-    height: auto;
-    padding: 0.72rem 0.95rem;
-    flex-wrap: wrap;
-    row-gap: 0.55rem;
+    padding: 0 1.1rem;
   }
 
   .chamber-topbar-divider,
   .chamber-topbar-title {
     display: none;
+  }
+
+  .chamber-dossier-panel {
+    right: 1.1rem;
+    bottom: 1.1rem;
+    width: clamp(265px, 30vw, 320px);
+  }
+
+  .chamber-bottom-bar {
+    left: 1.1rem;
+    right: calc(clamp(265px, 30vw, 320px) + 2.2rem);
+    bottom: 1.1rem;
+  }
+}
+
+/* Mobile Stacked Chamber Layout (< 680px) */
+@media (max-width: 679px) {
+  .chamber-topbar {
+    height: auto;
+    padding: 0.72rem 0.95rem;
+    flex-wrap: wrap;
+    row-gap: 0.55rem;
   }
 
   .chamber-orbit-bar {
