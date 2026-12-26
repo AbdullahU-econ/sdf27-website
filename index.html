@@ -7,6 +7,16 @@
   <link rel="icon" href="assets/sdf27-emblem-clear.png" />
   <meta name="description" content="Sarajevo Diplomacy Forum ’27 (3–6 May 2027, International University of Sarajevo). International Humanitarian Diplomacy Forum & Ministerial Council Simulation." />
 
+  <!-- INTRO TOGGLE: set SHOW_INTRO to true to play the opening intro on page load.
+       Per-visit override without editing: ?intro=1 (show) or ?intro=0 (hide) -->
+  <script>
+    (function () {
+      var SHOW_INTRO = false;
+      var q = /[?&]intro=([01])(?:&|$)/.exec(window.location.search);
+      window.SDF_SHOW_INTRO = q ? q[1] === '1' : SHOW_INTRO;
+    })();
+  </script>
+
   <!-- Google Fonts: Cormorant Garamond, Plus Jakarta Sans & JetBrains Mono (latin + latin-ext for full Bosnian & Turkish diacritics) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -48,7 +58,7 @@
   <!-- ========================================================================
        FIRST-VISIT CINEMATIC PROTOCOL WELCOME (~6.0s TWO-PHASE SEQUENCE)
        ======================================================================== -->
-  <div id="protocolWelcome" class="protocol-welcome" role="dialog" aria-modal="true" aria-label="Sarajevo Diplomacy Forum Protocol Welcome">
+  <div id="protocolWelcome" class="protocol-welcome is-hidden" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Sarajevo Diplomacy Forum Protocol Welcome">
     <div class="welcome-hud-frame" aria-hidden="true"></div>
 
     <div class="welcome-topbar">
@@ -86,6 +96,10 @@
       </button>
     </div>
   </div>
+  <script>
+    /* Hidden by default; uncover before first paint only when the intro toggle is on */
+    if (window.SDF_SHOW_INTRO) document.getElementById('protocolWelcome').classList.remove('is-hidden');
+  </script>
 
   <!-- ========================================================================
        FLOATING OBSIDIAN-GLASS COMMAND CAPSULE (Single-Line, Height: 58px)

@@ -1230,7 +1230,8 @@
     bindCredentialFoilTilt();
     initScrollRevealAndSpotlights();
     bindEvents();
-    startProtocolIntro(false);
+    /* Toggle lives at the top of index.html (SHOW_INTRO / ?intro=1) */
+    if (global.SDF_SHOW_INTRO) startProtocolIntro();
   }
 
   if (document.readyState === 'loading') {
