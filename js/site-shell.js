@@ -29,7 +29,7 @@
 
   function brand(tag, attrs) {
     return '<' + tag + ' class="capsule-brand"' + (attrs || '') + '>' +
-      '<img src="assets/sdf27-emblem-clear.png" alt="" class="capsule-logo-img" />' +
+      '<img src="assets/sdf27-emblem.svg" alt="" class="capsule-logo-img" />' +
       '<span class="capsule-brand-stack">' +
       '<span class="capsule-brand-main">SARAJEVO</span>' +
       '<span class="capsule-brand-sub">DIPLOMACY FORUM <em>’27</em></span>' +
@@ -90,7 +90,7 @@
     return '' +
       '<footer id="siteFooter" class="site-footer"><div class="sdf-container"><div class="footer-grid">' +
       '<div class="footer-about">' +
-      '<div class="footer-brand"><img src="assets/sdf27-emblem-clear.png" alt="" class="footer-logo-img" />' +
+      '<div class="footer-brand"><img src="assets/sdf27-emblem.svg" alt="" class="footer-logo-img" />' +
       '<span>SARAJEVO DIPLOMACY FORUM <em>’27</em></span></div>' +
       '<p class="footer-motto" data-i18n="footer.motto">“From Sarajevo to a More Peaceful World”</p>' +
       '<p data-i18n="footer.venue">International University of Sarajevo (IUS) · 3–6 May 2027</p>' +

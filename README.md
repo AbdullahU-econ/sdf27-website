@@ -23,11 +23,14 @@
 | `program.html` | Dört günlük programın tamamı (metinler `js/i18n-data.js` içinde) |
 | `organizers.html` | Kurumlar ve ekipler (kişiler `js/team-data.js` içinde) |
 | `partnership.html` | Ortaklık seçenekleri |
+| `js/home-motion.js` | Ana sayfadaki kaydırma hareketleri (birleşen masa, ülke isimlikleri, uzlaşılan metin, nehir ve köprüler) |
+| `js/ribbons.js` | Kayan yazı şeritleri (ana sayfa, organizatörler, ortaklık) |
+| `js/page-motion.js` | Program, organizatörler ve ortaklık sayfalarındaki hareketler (dönen masa, gün teknesi, yerine gelen kartlar) |
 | `js/site-shell.js` | Bütün sayfaların ortak üst menüsü ve alt bilgisi |
 | `apply.html` | Başvuru seçenekleri sayfası (delege / gözlemci) |
 | `apply-form.html` | Başvuru formu sayfası (`?track=sim`, `gen` veya `partner`) |
 | `mostar-courtyard-bg.jpg` | Sabit Mostar (Stari Most) arka plan görseli |
-| `sdf27-emblem.png` | SDF '27 amblemi (üst menü, favicon ve merkez meydan madalyonu) |
+| `assets/sdf27-emblem.svg` | SDF '27 amblemi, vektör (üst menü, favicon ve merkez meydan madalyonu) |
 | `sdf27-logo.jpg` | SDF '27 tam logosu (alt bilgi / footer) |
 | `IUS-LAW-LOGO.jpg` | IUS Law Club logosu (ortaklık şeridi) |
 

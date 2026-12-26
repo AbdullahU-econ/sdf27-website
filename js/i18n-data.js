@@ -48,10 +48,39 @@
       },
       chamber: {
         pullLabel: 'Delegations',
-        pullHint: 'Pull',
         title: 'Delegation Flag Chamber',
         closeBtn: 'Return to Hall',
         dragHint: 'Drag · Scroll · Arrow Keys'
+      },
+      /* missionText and visionText: "[draft|agreed]" is swapped on scroll by js/home-motion.js */
+      home: {
+        topics: [
+          ['Srebrenica', 'Gaza', 'The future of war', 'Forgotten crises', 'Peace'],
+          ['Diplomacy', 'Press', 'Health', 'Negotiation', 'Law', 'Economy', 'Agreement']
+        ],
+        whoHeading: 'Who are we?',
+        whoText: 'We are the IUS Law Club in Sarajevo and Genç Diplomasi Derneği, a youth diplomacy association in Türkiye. We bring together young people interested in law and diplomacy, and give them a place to speak, negotiate and create together.',
+        cardsHeading: 'Countries at the table',
+        cardsLead: 'Choose a card to open that country’s file.',
+        textHeading: 'Our words, agreed',
+        textLead: 'In diplomacy, words that are still disputed stay in square brackets. The brackets go once everyone agrees.',
+        article: 'Article',
+        agreed: 'Agreed',
+        missionHeading: 'Our mission',
+        missionText: 'To bring young people from different countries to [separate rooms|the same table] in Sarajevo, so they can [watch|discuss] humanitarian crises and [wait for|write] shared proposals for solving them.',
+        visionHeading: 'Our vision',
+        visionText: 'A world where young people [only listen|have a say] when peace and human rights are discussed. We want Sarajevo to be a [one-time|lasting] meeting place where that voice is heard.',
+        tracksLead: 'Four working rooms and three ministerial committees sit around the same table. Choose a seat to see its topic.',
+        tracks: [
+          { kind: 'Working room', title: 'Press', desc: 'Reporting on crises, countering false information and accurate news from conflict zones.' },
+          { kind: 'Working room', title: 'Health', desc: 'Protecting medical staff in war and getting aid across borders.' },
+          { kind: 'Working room', title: 'Law', desc: 'Accountability for war crimes and the international rules that protect civilians.' },
+          { kind: 'Working room', title: 'Economy', desc: 'Funding humanitarian aid, rebuilding, and how sanctions affect people.' },
+          { kind: 'Ministerial committee', title: 'Foreign Affairs', desc: 'Ceasefires, mediation and safe routes for aid.' },
+          { kind: 'Ministerial committee', title: 'Justice and Defence', desc: 'Autonomous weapons and human control under the laws of war.' },
+          { kind: 'Ministerial committee', title: 'Humanitarian Aid', desc: 'Access to health care in crises and lasting aid funds.' }
+        ],
+        dayLink: 'Sessions of the day'
       },
       about: {
         heading: 'What is the forum?',
@@ -78,11 +107,11 @@
         teamsNote: 'Team members will be announced soon.',
         namePlaceholder: 'Name Surname',
         rolePlaceholder: 'Role',
-        homeHeading: 'Who is behind it?',
         homeLink: 'Meet the organisers',
         host: 'Host university'
       },
       partnership: {
+        ribbon: ['Embassies', 'Universities', 'Foundations', 'Think tanks', 'Legal institutions', 'Cultural institutions'],
         heading: 'Partnership',
         lead: 'Three ways for institutions to support the forum.'
       },
@@ -340,10 +369,38 @@
       },
       chamber: {
         pullLabel: 'Delegacije',
-        pullHint: 'Povuci',
         title: 'Dvorana zastava delegacija',
         closeBtn: 'Povratak u dvoranu',
         dragHint: 'Povuci · Pomjeri · Strelice'
+      },
+      home: {
+        topics: [
+          ['Srebrenica', 'Gaza', 'Budućnost rata', 'Zaboravljene krize', 'Mir'],
+          ['Diplomatija', 'Mediji', 'Zdravstvo', 'Pregovori', 'Pravo', 'Ekonomija', 'Dogovor']
+        ],
+        whoHeading: 'Ko smo mi?',
+        whoText: 'Mi smo Pravni klub IUS-a iz Sarajeva i Udruženje za mladu diplomatiju (GDD) iz Turske. Okupljamo mlade koje zanimaju pravo i diplomatija i dajemo im prostor da razgovaraju, pregovaraju i zajedno stvaraju.',
+        cardsHeading: 'Države za stolom',
+        cardsLead: 'Odaberite karticu i otvorite dosje te države.',
+        textHeading: 'Naš usaglašeni tekst',
+        textLead: 'U diplomatiji riječi oko kojih još nema dogovora stoje u uglastim zagradama. Kada se svi slože, zagrade nestaju.',
+        article: 'Član',
+        agreed: 'Usaglašeno',
+        missionHeading: 'Naša misija',
+        missionText: 'Okupiti mlade iz različitih zemalja [u odvojenim salama|za istim stolom] u Sarajevu, kako bi humanitarne krize [gledali izdaleka|zajedno razmatrali] i [čekali|pisali] zajedničke prijedloge rješenja.',
+        visionHeading: 'Naša vizija',
+        visionText: 'Svijet u kojem mladi [samo slušaju|imaju riječ] kada se govori o miru i ljudskim pravima. Želimo da Sarajevo bude [jednokratno|trajno] mjesto susreta na kojem se ta riječ čuje.',
+        tracksLead: 'Za istim stolom su četiri radne sobe i tri ministarska komiteta. Odaberite mjesto da vidite temu.',
+        tracks: [
+          { kind: 'Radna soba', title: 'Mediji', desc: 'Izvještavanje o krizama, borba protiv dezinformacija i tačne vijesti iz područja sukoba.' },
+          { kind: 'Radna soba', title: 'Zdravstvo', desc: 'Zaštita medicinskog osoblja u ratu i dostava pomoći preko granica.' },
+          { kind: 'Radna soba', title: 'Pravo', desc: 'Odgovornost za ratne zločine i međunarodna pravila koja štite civile.' },
+          { kind: 'Radna soba', title: 'Ekonomija', desc: 'Finansiranje humanitarne pomoći, obnova i uticaj sankcija na ljude.' },
+          { kind: 'Ministarski komitet', title: 'Vanjski poslovi', desc: 'Prekidi vatre, posredovanje i sigurni putevi za pomoć.' },
+          { kind: 'Ministarski komitet', title: 'Pravda i odbrana', desc: 'Autonomno oružje i ljudska kontrola u ratnom pravu.' },
+          { kind: 'Ministarski komitet', title: 'Humanitarna pomoć', desc: 'Pristup zdravstvenoj zaštiti u krizama i trajni fondovi pomoći.' }
+        ],
+        dayLink: 'Sesije tog dana'
       },
       about: {
         heading: 'Šta je forum?',
@@ -370,11 +427,11 @@
         teamsNote: 'Članovi timova bit će uskoro objavljeni.',
         namePlaceholder: 'Ime i prezime',
         rolePlaceholder: 'Uloga',
-        homeHeading: 'Ko stoji iza foruma?',
         homeLink: 'Upoznaj organizatore',
         host: 'Univerzitet domaćin'
       },
       partnership: {
+        ribbon: ['Ambasade', 'Univerziteti', 'Fondacije', 'Istraživački centri', 'Pravne institucije', 'Kulturne institucije'],
         heading: 'Partnerstvo',
         lead: 'Tri načina na koja institucije mogu podržati forum.'
       },
@@ -632,10 +689,38 @@
       },
       chamber: {
         pullLabel: 'Delegasyonlar',
-        pullHint: 'Çek',
         title: 'Delegasyon Bayrak Galerisi',
         closeBtn: 'Salona Dön',
         dragHint: 'Sürükle · Kaydır · Ok Tuşları'
+      },
+      home: {
+        topics: [
+          ['Srebrenitsa', 'Gazze', 'Savaşın geleceği', 'Unutulmuş krizler', 'Barış'],
+          ['Diplomasi', 'Basın', 'Sağlık', 'Müzakere', 'Hukuk', 'Ekonomi', 'Uzlaşma']
+        ],
+        whoHeading: 'Biz kimiz?',
+        whoText: 'Saraybosna’daki IUS Hukuk Kulübü ile Türkiye’deki Genç Diplomasi Derneği’yiz. Hukuk ve diplomasiyle ilgilenen gençleri bir araya getiriyor, onlara konuşacakları, müzakere edecekleri ve birlikte üretecekleri bir ortam hazırlıyoruz.',
+        cardsHeading: 'Masadaki ülkeler',
+        cardsLead: 'Bir isimlik seçin, o ülkenin dosyası açılsın.',
+        textHeading: 'Üzerinde uzlaştığımız metin',
+        textLead: 'Diplomaside henüz anlaşılamayan sözler köşeli parantez içinde durur. Herkes uzlaşınca parantezler kalkar.',
+        article: 'Madde',
+        agreed: 'Uzlaşıldı',
+        missionHeading: 'Misyonumuz',
+        missionText: 'Farklı ülkelerden gençleri Saraybosna’da [ayrı salonlarda|aynı masada] buluşturmak, insani krizleri [uzaktan izlemelerini|birlikte konuşmalarını] ve ortak çözüm önerileri [beklemelerini|yazmalarını] sağlamak.',
+        visionHeading: 'Vizyonumuz',
+        visionText: 'Barış ve insan hakları konuşulurken gençlerin de [dinleyici|söz sahibi] olduğu bir dünya. Saraybosna’nın, bu sözün söylendiği [tek seferlik|kalıcı] bir buluşma noktası olmasını istiyoruz.',
+        tracksLead: 'Dört çalışma odası ve üç bakanlar komitesi aynı masanın etrafında. Konusunu görmek için bir koltuk seçin.',
+        tracks: [
+          { kind: 'Çalışma odası', title: 'Basın', desc: 'Kriz haberciliği, yanlış bilgiyle mücadele ve çatışma bölgelerinde doğru haber.' },
+          { kind: 'Çalışma odası', title: 'Sağlık', desc: 'Savaşta sağlık çalışanlarının korunması ve yardımın sınırların ötesine ulaşması.' },
+          { kind: 'Çalışma odası', title: 'Hukuk', desc: 'Savaş suçlarında hesap verme ve sivilleri koruyan uluslararası kurallar.' },
+          { kind: 'Çalışma odası', title: 'Ekonomi', desc: 'İnsani yardımın finansmanı, yeniden inşa ve yaptırımların insanlara etkisi.' },
+          { kind: 'Bakanlar komitesi', title: 'Dışişleri', desc: 'Ateşkesler, arabuluculuk ve yardım için güvenli geçiş yolları.' },
+          { kind: 'Bakanlar komitesi', title: 'Adalet ve Savunma', desc: 'Kendi karar veren silahlar ve savaş hukukunda insan denetimi.' },
+          { kind: 'Bakanlar komitesi', title: 'İnsani Yardım', desc: 'Krizlerde sağlık hizmetine erişim ve kalıcı yardım fonları.' }
+        ],
+        dayLink: 'Günün oturumları'
       },
       about: {
         heading: 'Forum nedir?',
@@ -662,11 +747,11 @@
         teamsNote: 'Ekip üyeleri yakında açıklanacak.',
         namePlaceholder: 'Ad Soyad',
         rolePlaceholder: 'Görev',
-        homeHeading: 'Forumu kim düzenliyor?',
         homeLink: 'Organizatörleri tanıyın',
         host: 'Ev sahibi üniversite'
       },
       partnership: {
+        ribbon: ['Büyükelçilikler', 'Üniversiteler', 'Vakıflar', 'Düşünce kuruluşları', 'Hukuk kurumları', 'Kültür kurumları'],
         heading: 'Ortaklık',
         lead: 'Kurumlar forumu üç şekilde destekleyebilir.'
       },

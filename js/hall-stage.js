@@ -506,7 +506,7 @@
       floorEmblemStamp = c;
       plazaDirty = true;
     };
-    img.src = 'assets/sdf27-emblem-clear.png';
+    img.src = 'assets/sdf27-emblem.svg';
   })();
 
   // ==================== SUNLIT TRAVERTINE TERRACE & 3D RAISED UN PLAZA RENDERER ====================

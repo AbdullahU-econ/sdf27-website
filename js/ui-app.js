@@ -205,10 +205,14 @@
     renderPodiumConsole();
     renderFihristDelegations();
     renderProgram();
+    renderRibbons();
+    renderCountryCards();
+    openSeat();
     renderTeams();
     renderDelegationDrawerContent();
     populateDispatchTrackOptions();
     renderFormTrack();
+    global.dispatchEvent(new CustomEvent('sdf:languagechange'));
   }
 
   /* ------------------------------------------------------------------------
@@ -551,6 +555,21 @@
   /* ------------------------------------------------------------------------
      PROGRAMME: short list on index.html, full days on program.html
      ------------------------------------------------------------------------ */
+  /* Stone bridge with as many arches as the day number */
+  function bridgeSvg(arches) {
+    var width = (272 - (arches - 1) * 14) / arches;
+    var rx = width / 2;
+    var ry = Math.min(rx, 58);
+    var d = 'M2 130V52Q160 8 318 52V130';
+    /* Back along the feet, right to left, cutting out each arch */
+    for (var i = arches - 1; i >= 0; i--) {
+      var x = 24 + i * (width + 14);
+      d += 'H' + (x + width) + 'V' + (58 + ry) + 'A' + rx + ' ' + ry + ' 0 0 0 ' + x + ' ' + (58 + ry) + 'V130';
+    }
+    return '<svg class="bridge" viewBox="0 0 320 132" aria-hidden="true"><path d="' + d + 'Z"></path>' +
+      '<path class="bridge-rail" d="M2 64Q160 20 318 64"></path></svg>';
+  }
+
   function renderProgram() {
     var days = t('chronicle.days', []);
     if (!Array.isArray(days)) return;
@@ -559,11 +578,11 @@
     var dayWrap = document.getElementById('programDays');
 
     if (homeList) {
-      homeList.innerHTML = days.map(function (d) {
-        return '<li><a href="program.html#' + escapeHtml(d.id) + '" class="day-row">' +
-          '<span class="day-row-date">' + escapeHtml(d.dateLabel) + '</span>' +
-          '<span class="day-row-title">' + escapeHtml(d.title) + '</span>' +
-          '<span class="day-row-format">' + escapeHtml(d.formatTag) + '</span></a></li>';
+      homeList.innerHTML = days.map(function (d, i) {
+        return '<li class="river-day">' + bridgeSvg(i + 1) +
+          '<div class="river-day-text"><p class="river-day-date">' + escapeHtml(d.dateLabel.replace(/\s*2027\.?$/, '')) + '</p>' +
+          '<h3>' + escapeHtml(d.title) + '</h3><p>' + escapeHtml(d.summary) + '</p>' +
+          '<a href="program.html#' + escapeHtml(d.id) + '" class="text-link">' + escapeHtml(t('home.dayLink')) + ' →</a></div></li>';
       }).join('');
     }
 
@@ -574,18 +593,66 @@
     }
 
     if (dayWrap) {
-      dayWrap.innerHTML = days.map(function (d) {
+      dayWrap.innerHTML = days.map(function (d, i) {
         var sessions = d.sessions.map(function (s) {
           return '<li class="session-row"><span class="session-row-tag">' + escapeHtml(s.tag) + '</span>' +
             '<div><h3>' + escapeHtml(s.title) + '</h3><p>' + escapeHtml(s.desc) + '</p></div></li>';
         }).join('');
         return '<section id="' + escapeHtml(d.id) + '" class="program-day">' +
-          '<div class="program-day-head"><p class="program-day-date">' + escapeHtml(d.dateLabel) + '</p>' +
+          '<div class="program-day-head">' + bridgeSvg(i + 1) + '<p class="program-day-date">' + escapeHtml(d.dateLabel) + '</p>' +
           '<h2 class="section-title">' + escapeHtml(d.title) + '</h2>' +
           '<p>' + escapeHtml(d.summary) + '</p></div>' +
           '<ol class="session-list">' + sessions + '</ol></section>';
       }).join('');
     }
+  }
+
+  /* Each ribbon holds two equal halves, so js/ribbons.js can loop one without a gap */
+  function renderRibbons() {
+    var tracks = document.querySelectorAll('.ribbon-track');
+    for (var i = 0; i < tracks.length; i++) {
+      var key = tracks[i].getAttribute('data-ribbon');
+      var words = key === 'teams'
+        ? global.SDF_TEAMS.map(function (team) { return team.name[state.lang] || team.name.en; })
+        : t(key, []);
+      /* Four rounds of words keep one half wider than any common screen */
+      tracks[i].innerHTML = new Array(9).join(words.map(function (word) {
+        return '<span>' + escapeHtml(word) + '</span>';
+      }).join(''));
+    }
+  }
+
+  /* Name cards on the home page; #delegations=XXX opens that country's file */
+  function renderCountryCards() {
+    var row = document.querySelector('.cards-row');
+    if (!row) return;
+    var flags = global.SDF_FLAGS_SVG || {};
+    row.innerHTML = getCountries().map(function (c) {
+      return '<li><a class="card-stand" href="#delegations=' + escapeHtml(c.code) + '">' +
+        '<img src="' + escapeHtml(flags[c.code] || '') + '" alt="" width="72" height="48" />' +
+        escapeHtml(getDelegation(c.code).name) + '</a></li>';
+    }).join('');
+  }
+
+  /* Round table: one seat is open at a time; without an argument the open one is redrawn */
+  function openSeat(btn) {
+    var seats = Array.prototype.slice.call(document.querySelectorAll('.seat'));
+    if (!seats.length) return;
+    var index = btn ? seats.indexOf(btn) : state.seat || 0;
+    var track = t('home.tracks.' + index, {});
+    var top = document.querySelector('.table-top');
+    var detail = document.getElementById('seatDetail');
+    /* Turn the light the short way round */
+    var target = index * 360 / seats.length;
+    var turn = state.seatTurn || 0;
+    turn += ((target - turn) % 360 + 540) % 360 - 180;
+    state.seat = index;
+    state.seatTurn = turn;
+    top.style.setProperty('--turn', turn + 'deg');
+    seats.forEach(function (s, i) { s.setAttribute('aria-pressed', i === index ? 'true' : 'false'); });
+    detail.innerHTML = '<span>' + escapeHtml(track.kind) + '</span><strong>' + escapeHtml(track.title) + '</strong>' +
+      '<p>' + escapeHtml(track.desc) + '</p>';
+    detail.classList.toggle('is-new', !!btn && !prefersReducedMotion());
   }
 
   /* ------------------------------------------------------------------------
@@ -972,6 +1039,13 @@
       var chapterLink = e.target.closest('[data-fihrist-link]');
       if (chapterLink) {
         closeProtocolIndex();
+        return;
+      }
+
+      /* Home: seats of the round table */
+      var seatBtn = e.target.closest('.seat');
+      if (seatBtn) {
+        openSeat(seatBtn);
         return;
       }
 
