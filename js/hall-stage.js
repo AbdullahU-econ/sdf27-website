@@ -6,7 +6,7 @@
  * - Zero ES modules (classic IIFE exposing window.SDF3DCamera)
  * - Zero getImageData() / toDataURL() calls anywhere (100% file:/// SecurityError-free)
  * - Zero live CSS filter: blur() anywhere in hero
- * - 4 pre-baked optical DoF bitmap tiers (240x160 offscreen canvases) + 4 pre-baked satin-brass pole tiers
+ * - Focus by darkening, never blur: non-selected flags are dimmed in the shader, poles via 4 pre-baked tiers
  * - Pre-computed Float32Array wave & trigonometry LUTs
  * - Pure 'source-over' column slice blitting & zero idle DOM writes when camera is stationary
  */
@@ -161,7 +161,35 @@
     return currentPos * (TWO_PI / total);
   }
 
+  // Dossier panel footprint: 1 = panel open (ring centred in the free area on its left), 0 = minimised
+  var dossierDockEl = null;
+  var dossierShift = -1;
+  var dossierFreeW = 0;
+
+  function updateDossierShift(sw) {
+    if (!dossierDockEl) dossierDockEl = document.querySelector('.chamber-dossier-dock');
+    var open = !!(dossierDockEl && heroStageEl && sw >= 680 &&
+      !heroStageEl.classList.contains('is-dossier-collapsed'));
+    if (open) dossierFreeW = dossierDockEl.offsetLeft;
+    var target = open ? 1 : 0;
+    if (dossierShift === target) return;
+    if (dossierShift < 0 || prefersReducedMotion || Math.abs(target - dossierShift) < 0.002) {
+      dossierShift = target;
+    } else {
+      dossierShift += (target - dossierShift) * 0.12;
+    }
+    plazaDirty = true;
+  }
+
   function getCamParams(sw, sh) {
+    var p = getBaseCamParams(sw, sh);
+    if (dossierShift > 0) {
+      p.cx += (dossierFreeW * 0.46 - p.cx) * dossierShift;
+    }
+    return p;
+  }
+
+  function getBaseCamParams(sw, sh) {
     if (sw < 680) {
       return {
         D_cam: 30.2,
@@ -231,58 +259,16 @@
     };
   }
 
-  // ==================== PROGRESSIVE FOCUS-LOCK DEPTH-OF-FIELD OPACITY STOPS ====================
-  var SDF_FLAG_OPACITY_STOPS = [
-    { ad: 0.18, opacity: 1.00 },
-    { ad: 1.00, opacity: 0.88 },
-    { ad: 2.00, opacity: 0.78 },
-    { ad: 3.50, opacity: 0.68 },
-    { ad: 9.50, opacity: 0.58 }
-  ];
+  // ==================== FOCUS DIMMING (selected flag full colour, the rest sharp but darker) ====================
+  // ad = distance from the selected flag. Constant from ad 3 on, matching getTierIndexForAd.
+  var FLAG_DIM_NEAR = 0.44;
+  var FLAG_DIM_FAR = 0.62;
 
-  var SDF_POLE_OPACITY_STOPS = [
-    { ad: 0.18, opacity: 1.00 },
-    { ad: 1.00, opacity: 0.90 },
-    { ad: 2.00, opacity: 0.80 },
-    { ad: 3.50, opacity: 0.70 },
-    { ad: 9.50, opacity: 0.60 }
-  ];
-
-  function sampleDofStops(stops, ad) {
-    var clamped = Math.min(9.5, ad);
-    var s0 = stops[0];
-    var s1 = stops[stops.length - 1];
-    for (var i = 0; i < stops.length - 1; i++) {
-      if (clamped >= stops[i].ad && clamped <= stops[i + 1].ad) {
-        s0 = stops[i];
-        s1 = stops[i + 1];
-        break;
-      }
-    }
-    var span = s1.ad - s0.ad || 1;
-    return s0.opacity + (s1.opacity - s0.opacity) * ((clamped - s0.ad) / span);
-  }
-
-  function applyPoleDepthStyle(el, ad) {
-    var flagWrap = el._flagWrap;
-    var poleGroup = el._poleGroup;
-
-    if (ad <= 0.18) {
-      if (flagWrap) {
-        flagWrap.style.opacity = '1';
-      }
-      if (poleGroup) {
-        poleGroup.style.opacity = '1';
-      }
-      return;
-    }
-
-    if (flagWrap) {
-      flagWrap.style.opacity = sampleDofStops(SDF_FLAG_OPACITY_STOPS, ad).toFixed(3);
-    }
-    if (poleGroup) {
-      poleGroup.style.opacity = sampleDofStops(SDF_POLE_OPACITY_STOPS, ad).toFixed(3);
-    }
+  function getFlagDim(ad) {
+    var near = Math.min(1, ad);
+    near = near * near * (3 - 2 * near);
+    var far = Math.max(0, Math.min(1, (ad - 1) / 2));
+    return FLAG_DIM_NEAR * near + (FLAG_DIM_FAR - FLAG_DIM_NEAR) * far;
   }
 
   // ==================== PROCEDURAL OBSIDIAN MARBLE & CONTACT SHADOW SPRITES ====================
@@ -1018,7 +1004,7 @@
   var clothLightMap = createClothLightMap();
 
   // ==================== OUTDOOR STRUCTURAL UN BRUSHED-ALUMINIUM FLAGPOLE SPRITES ====================
-  // 4 pre-baked daylight optical DoF tiers (96 x 920) rendered ONCE at startup — ZERO live CSS filter: blur()!
+  // 4 pre-baked darkening tiers (96 x 920) rendered ONCE at startup
   var POLE_SPRITE_W = 96;
   var POLE_SPRITE_H = 920;
   var POLE_CX = 48;
@@ -1026,12 +1012,7 @@
   var POLE_BASE_Y = 908;
   var POLE_LEN = POLE_BASE_Y - POLE_TOP_Y; // 902
 
-  var POLE_TIER_FILTERS = [
-    'none',
-    'blur(1.8px)',
-    'blur(3.2px)',
-    'blur(4.6px)'
-  ];
+  var POLE_TIER_DIM = [0, 0.20, 0.30, 0.38];
 
   function traceRoundRect(ctx, x, y, w, h, r) {
     var rad = Array.isArray(r) ? r : [r, r, r, r];
@@ -1232,7 +1213,7 @@
   function createPoleMasterTiers() {
     var sharp = renderMasterPoleCanvas();
     var tiers = [];
-    for (var i = 0; i < POLE_TIER_FILTERS.length; i++) {
+    for (var i = 0; i < POLE_TIER_DIM.length; i++) {
       if (i === 0) {
         tiers.push(sharp);
       } else {
@@ -1240,11 +1221,10 @@
         tc.width = POLE_SPRITE_W;
         tc.height = POLE_SPRITE_H;
         var tctx = tc.getContext('2d');
-        if ('filter' in tctx) {
-          tctx.filter = POLE_TIER_FILTERS[i];
-        }
         tctx.drawImage(sharp, 0, 0);
-        tctx.filter = 'none';
+        tctx.globalCompositeOperation = 'source-atop';
+        tctx.fillStyle = 'rgba(8, 16, 30, ' + POLE_TIER_DIM[i] + ')';
+        tctx.fillRect(0, 0, POLE_SPRITE_W, POLE_SPRITE_H);
         tiers.push(tc);
       }
     }
@@ -1414,28 +1394,12 @@
       var fsSrc = [
         'precision mediump float;',
         'uniform sampler2D uSampler;',
-        'uniform float uDof;',
-        'uniform float uBlur;',
+        'uniform float uDim;',
         'varying vec2 vUv;',
         'varying vec3 vNormal;',
         'varying float vZ;',
         'void main() {',
-        '  vec4 tex;',
-        '  if (uBlur > 0.01) {',
-        '    float rx = uBlur * 0.017;',
-        '    float ry = uBlur * 0.023;',
-        '    tex  = texture2D(uSampler, vUv) * 0.20;',
-        '    tex += texture2D(uSampler, clamp(vUv + vec2( rx,  0.0), 0.0, 1.0)) * 0.11;',
-        '    tex += texture2D(uSampler, clamp(vUv + vec2(-rx,  0.0), 0.0, 1.0)) * 0.11;',
-        '    tex += texture2D(uSampler, clamp(vUv + vec2( 0.0,  ry), 0.0, 1.0)) * 0.11;',
-        '    tex += texture2D(uSampler, clamp(vUv + vec2( 0.0, -ry), 0.0, 1.0)) * 0.11;',
-        '    tex += texture2D(uSampler, clamp(vUv + vec2( rx * 0.72,  ry * 0.72), 0.0, 1.0)) * 0.09;',
-        '    tex += texture2D(uSampler, clamp(vUv + vec2(-rx * 0.72,  ry * 0.72), 0.0, 1.0)) * 0.09;',
-        '    tex += texture2D(uSampler, clamp(vUv + vec2( rx * 0.72, -ry * 0.72), 0.0, 1.0)) * 0.09;',
-        '    tex += texture2D(uSampler, clamp(vUv + vec2(-rx * 0.72, -ry * 0.72), 0.0, 1.0)) * 0.09;',
-        '  } else {',
-        '    tex = texture2D(uSampler, vUv);',
-        '  }',
+        '  vec4 tex = texture2D(uSampler, vUv);',
         '  vec3 N = normalize(vNormal);',
         '  if (!gl_FrontFacing) N = -N;',
         '  vec3 L_key = normalize(vec3(-0.22, -0.72, 0.66));',
@@ -1445,19 +1409,14 @@
         '  float ndl = max(dot(N, L_key), 0.0);',
         '  float ndf = max(dot(N, L_fill), 0.0);',
         '  float ndh = max(dot(N, H), 0.0);',
-        '  float spec = (pow(ndh, 20.0) * 0.22 + pow(ndh, 5.0) * 0.09) * (1.0 - uDof * 0.55);',
+        '  float spec = (pow(ndh, 20.0) * 0.22 + pow(ndh, 5.0) * 0.09) * (1.0 - uDim * 0.80);',
         '  float valleyOcc = clamp(0.86 + vZ * 1.45, 0.64, 1.06);',
         '  float hoistAO = mix(0.84, 1.0, smoothstep(0.0, 0.14, vUv.x));',
         '  float lum = (0.56 + 0.44 * ndl + 0.14 * ndf) * valleyOcc * hoistAO;',
         '  vec3 lit = tex.rgb * lum + vec3(1.0, 0.97, 0.91) * spec * valleyOcc;',
         '  float gray = dot(lit, vec3(0.299, 0.587, 0.114));',
-        '  lit = mix(lit, vec3(gray), uDof * 0.50);',
-        '  vec3 hallFog = vec3(0.155, 0.215, 0.315);',
-        '  lit = mix(lit, hallFog, uDof * 0.44);',
-        '  float edgeX = smoothstep(0.0, 0.028, vUv.x) * smoothstep(1.0, 0.972, vUv.x);',
-        '  float edgeY = smoothstep(0.0, 0.032, vUv.y) * smoothstep(1.0, 0.968, vUv.y);',
-        '  float softAlpha = tex.a * mix(1.0, edgeX * edgeY, uBlur * 0.36);',
-        '  gl_FragColor = vec4(clamp(lit, 0.0, 1.0), softAlpha);',
+        '  lit = mix(lit, vec3(gray), uDim * 0.25) * (1.0 - uDim);',
+        '  gl_FragColor = vec4(clamp(lit, 0.0, 1.0), tex.a);',
         '}'
       ].join('\n');
 
@@ -1494,8 +1453,7 @@
         aNormal: gl.getAttribLocation(prog, 'aNormal'),
         aUv: gl.getAttribLocation(prog, 'aUv'),
         uSampler: gl.getUniformLocation(prog, 'uSampler'),
-        uDof: gl.getUniformLocation(prog, 'uDof'),
-        uBlur: gl.getUniformLocation(prog, 'uBlur'),
+        uDim: gl.getUniformLocation(prog, 'uDim'),
         posBuf: gl.createBuffer(),
         normBuf: gl.createBuffer(),
         uvBuf: gl.createBuffer(),
@@ -1870,13 +1828,7 @@
     flagObj.dpr = dpr;
   }
 
-  // Offscreen hardware-bilinear optical defocus pyramid buffer for creamy bokeh on unfocused flags
-  var dofScratchCanvas = document.createElement('canvas');
-  dofScratchCanvas.width = 128;
-  dofScratchCanvas.height = 100;
-  var dofScratchCtx = dofScratchCanvas.getContext('2d');
-
-  function renderFlagMeshWebGL(flagObj, cloth, dofVal, blurVal) {
+  function renderFlagMeshWebGL(flagObj, cloth, dimVal) {
     var sgl = initSharedFlagWebGL();
     if (!sgl || !flagObj.glTex) return false;
     var gl = sgl.gl;
@@ -1910,8 +1862,7 @@
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, flagObj.glTex);
     gl.uniform1i(sgl.uSampler, 0);
-    gl.uniform1f(sgl.uDof, dofVal);
-    gl.uniform1f(sgl.uBlur, blurVal);
+    gl.uniform1f(sgl.uDim, dimVal);
 
     gl.drawElements(gl.TRIANGLES, topo.indices.length, gl.UNSIGNED_SHORT, 0);
 
@@ -1922,30 +1873,12 @@
     ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, OUT_W, OUT_H);
 
-    if (blurVal > 0.02) {
-      var scaleDown = Math.max(0.13, 0.36 - blurVal * 0.22);
-      var dw = Math.max(32, Math.round(OUT_W * scaleDown));
-      var dh = Math.max(24, Math.round(OUT_H * scaleDown));
-      dofScratchCtx.clearRect(0, 0, dw + 2, dh + 2);
-      dofScratchCtx.imageSmoothingEnabled = true;
-      dofScratchCtx.drawImage(sgl.canvas, 0, 0, GL_W, GL_H, 0, 0, dw, dh);
-
-      ctx.imageSmoothingEnabled = true;
-      if ('filter' in ctx) {
-        ctx.filter = 'blur(' + (1.8 + blurVal * 3.4).toFixed(1) + 'px)';
-      }
-      ctx.drawImage(dofScratchCanvas, 0, 0, dw, dh, 0, 0, OUT_W, OUT_H);
-      if ('filter' in ctx) {
-        ctx.filter = 'none';
-      }
-    } else {
-      ctx.drawImage(sgl.canvas, 0, 0, GL_W, GL_H, 0, 0, OUT_W, OUT_H);
-    }
+    ctx.drawImage(sgl.canvas, 0, 0, GL_W, GL_H, 0, 0, OUT_W, OUT_H);
     return true;
   }
 
   // Clean 2D projected-quad fallback if WebGL1 is unavailable
-  function renderFlagMesh2DFallback(flagObj, cloth, dofVal) {
+  function renderFlagMesh2DFallback(flagObj, cloth, dimVal) {
     if (!flagObj.texCanvas) return;
     var ctx = flagObj.ctx;
     var dpr = flagObj.dpr;
@@ -1998,10 +1931,17 @@
         var ny = norm[i0 * 3 + 1];
         var shade = -ny * 0.55 + nz * 0.45;
         if (shade < 0.35) {
-          ctx.fillStyle = 'rgba(6, 12, 24, ' + Math.min(0.42, (0.35 - shade) * 0.65 + dofVal * 0.18).toFixed(2) + ')';
+          ctx.fillStyle = 'rgba(6, 12, 24, ' + Math.min(0.42, (0.35 - shade) * 0.65).toFixed(2) + ')';
           ctx.fillRect(minX, minY, Math.max(1, maxX - minX + 0.6), Math.max(1, maxY - minY + 0.6));
         }
       }
+    }
+
+    if (dimVal > 0) {
+      ctx.globalCompositeOperation = 'source-atop';
+      ctx.fillStyle = 'rgba(0, 0, 0, ' + dimVal.toFixed(3) + ')';
+      ctx.fillRect(0, 0, OUT_W, OUT_H);
+      ctx.globalCompositeOperation = 'source-over';
     }
   }
 
@@ -2011,11 +1951,9 @@
       stepClothMesh(flagObj.cloth, dt, tSec, camAngVel || 0, solverIters || 4);
     }
 
-    // True focus-lock optical bokeh: center flag is 100% razor-sharp; neighbors & back flags genuinely hazy (puslu)
-    var dofVal = ad <= 0.18 ? 0 : Math.min(1, 0.38 + (ad - 0.18) * 0.22);
-    var blurVal = ad <= 0.18 ? 0 : Math.min(1, 0.36 + (ad - 0.18) * 0.26);
-    if (!renderFlagMeshWebGL(flagObj, flagObj.cloth, dofVal, blurVal)) {
-      renderFlagMesh2DFallback(flagObj, flagObj.cloth, dofVal);
+    var dimVal = getFlagDim(ad);
+    if (!renderFlagMeshWebGL(flagObj, flagObj.cloth, dimVal)) {
+      renderFlagMesh2DFallback(flagObj, flagObj.cloth, dimVal);
     }
 
     flagObj.lastTier = getTierIndexForAd(ad);
@@ -2079,8 +2017,6 @@
           cachedAd: 0
         };
 
-        el._flagWrap = refs.flagWrap;
-        el._poleGroup = refs.poleGroup;
 
         var flagCanvas = el.querySelector('.flag-canvas');
         var flagCtx = flagCanvas.getContext('2d');
@@ -2263,6 +2199,7 @@
     var dims = getStageDimensions();
     var sw = dims.sw;
     var sh = dims.sh;
+    updateDossierShift(sw);
     var camAngle = getCamAngle();
     var camAngVel = isNaN(prevCamAngleForPhysics) ? 0 : (camAngle - prevCamAngleForPhysics) / dt;
     prevCamAngleForPhysics = camAngle;
@@ -2355,7 +2292,6 @@
           el.classList.remove('is-center');
         }
 
-        applyPoleDepthStyle(el, ad);
       }
     }
 
@@ -2404,8 +2340,6 @@
     }
     var openSelectors = [
       '.fihrist-overlay.is-open',
-      '.dispatch-modal-overlay.is-open',
-      '.dispatch-modal.is-open',
       '[data-overlay-open="true"]'
     ];
     for (var i = 0; i < openSelectors.length; i++) {

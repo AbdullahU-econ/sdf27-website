@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en" data-page="organizers" data-title-key="organizers.heading">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Organisers · Sarajevo Diplomacy Forum ’27</title>
+  <link rel="icon" href="assets/sdf27-emblem-clear.png" />
+  <meta name="description" content="The institutions and teams preparing Sarajevo Diplomacy Forum ’27." />
+
+  <!-- Google Fonts: Cormorant Garamond, Plus Jakarta Sans & JetBrains Mono (latin + latin-ext for full Bosnian & Turkish diacritics) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- V2 Deep Diplomatic Navy & Brushed Champagne-Gold Editorial Stylesheet -->
+  <link rel="stylesheet" href="css/sdf-v2.css" />
+  <script src="js/site-shell.js"></script>
+</head>
+<body>
+  <script>SDFShell.header();</script>
+
+  <main>
+    <header class="page-head">
+      <div class="sdf-container">
+        <h1 class="page-title" data-i18n="organizers.heading">Organisers</h1>
+        <p class="page-lead" data-i18n="organizers.lead">The institutions and teams preparing the forum.</p>
+      </div>
+    </header>
+
+    <section class="band-light" aria-labelledby="institutionsTitle">
+      <div class="sdf-container">
+        <h2 id="institutionsTitle" class="section-title" data-i18n="organizers.institutions">Institutions</h2>
+        <ul class="institution-list">
+          <li class="institution">
+            <img src="IUS-LAW-LOGO.jpg" alt="" class="institution-logo" width="88" height="88" />
+            <h3 class="institution-name" data-i18n="partners.orgs.0.name">IUS Law Club</h3>
+            <p class="institution-role" data-i18n="partners.orgs.0.role">Co-organiser · Sarajevo</p>
+            <p data-i18n="partners.orgs.0.desc">The student law society of the International University of Sarajevo. It works on international law, moot courts and public legal debate.</p>
+          </li>
+          <li class="institution">
+            <img src="assets/gdd-logo.svg" alt="" class="institution-logo institution-logo--wide" width="269" height="88" />
+            <h3 class="institution-name" data-i18n="partners.orgs.1.name">Genç Diplomasi Derneği (GDD)</h3>
+            <p class="institution-role" data-i18n="partners.orgs.1.role">Co-organiser · Türkiye</p>
+            <p data-i18n="partners.orgs.1.desc">A youth diplomacy association bringing together young foreign-policy researchers and simulation organisers.</p>
+          </li>
+        </ul>
+        <div class="host-line">
+          <h3 class="institution-name" data-i18n="partners.host.name">International University of Sarajevo (IUS)</h3>
+          <div>
+            <p class="institution-role" data-i18n="partners.host.role">Host university · Ilidža, Sarajevo</p>
+            <p data-i18n="partners.host.desc">All panels, working rooms and simulation sessions take place here on 3–6 May 2027.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-plain" aria-labelledby="teamsTitle">
+      <div class="sdf-container">
+        <h2 id="teamsTitle" class="section-title" data-i18n="organizers.teams">Teams</h2>
+        <p class="page-note" data-i18n="organizers.teamsNote">Team members will be announced soon.</p>
+        <!-- Filled by renderTeams() in js/ui-app.js from js/team-data.js -->
+        <div id="teamSections"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>SDFShell.footer();</script>
+
+  <script src="js/flags-data.js"></script>
+  <script src="js/i18n-data.js"></script>
+  <script src="js/team-data.js"></script>
+  <script src="js/ui-app.js"></script>
+</body>
+</html>

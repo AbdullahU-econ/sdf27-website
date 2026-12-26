@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en" data-page="apply" data-title-key="apply.formTitle">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Application Form · Sarajevo Diplomacy Forum ’27</title>
+  <link rel="icon" href="assets/sdf27-emblem-clear.png" />
+  <meta name="description" content="Application form for Sarajevo Diplomacy Forum ’27, 3–6 May 2027, International University of Sarajevo." />
+
+  <!-- Google Fonts: Cormorant Garamond, Plus Jakarta Sans & JetBrains Mono (latin + latin-ext for full Bosnian & Turkish diacritics) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- V2 Deep Diplomatic Navy & Brushed Champagne-Gold Editorial Stylesheet -->
+  <link rel="stylesheet" href="css/sdf-v2.css" />
+  <script src="js/site-shell.js"></script>
+</head>
+<body>
+
+  <!-- Reusable Monochrome Champagne-Gold SVG Symbols -->
+  <svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;" aria-hidden="true">
+    <defs>
+      <!-- Official Monochrome Geometric SDF ’27 Emblem Silhouette (4-Point Star + Spire + S-Wing) -->
+      <symbol id="sdf-summit-crest" viewBox="0 0 64 96">
+        <!-- 4-Point Concave Star Pinnacle -->
+        <path d="M32 3 Q33.2 10.2 40 11.4 Q33.2 12.6 32 19.8 Q30.8 12.6 24 11.4 Q30.8 10.2 32 3 Z" fill="currentColor" />
+        <!-- Central Diplomatic Spire Needle -->
+        <line x1="32" y1="21" x2="32" y2="91" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity="0.88" />
+        <!-- Right Sweeping Shoulder Wing -->
+        <path d="M32 23 C32 36, 36 42, 46 47 C53 51, 55 58, 55 72 L53 76 C51 64, 46 58, 38 54 C35 52, 33 48, 32 43 Z" fill="currentColor" opacity="0.72" />
+        <!-- Left Sweeping S-Ribbon -->
+        <path d="M10 25 C12 37, 23 41, 35 45 C23 47, 19 52, 22 57 C27 63, 47 64, 49 77 C50 84, 41 90, 33 93 C39 87, 42 81, 40 75 C37 68, 17 65, 11 54 C7 45, 8 34, 10 25 Z" fill="currentColor" />
+      </symbol>
+
+    </defs>
+  </svg>
+
+  <script>SDFShell.header();</script>
+
+  <!-- Step 2: the application form. ?track=sim | gen | partner preselects the track -->
+  <main>
+    <section class="section-apply">
+      <div class="sdf-container">
+        <a href="apply.html" id="formBackLink" class="capsule-ghost-btn form-back-link">
+          <span aria-hidden="true">←</span>
+          <span id="formBackLabel">Application options</span>
+        </a>
+
+        <div class="form-page-grid">
+          <div>
+            <h1 id="formPageTitle" class="section-display-heading">Application Form</h1>
+            <p id="formPageLead" class="apply-lead"></p>
+
+            <!-- Summary of the selected track, filled by js/ui-app.js -->
+            <div id="formTrackCard" class="form-track-card">
+              <h2 id="formTrackTitle" class="credential-title"></h2>
+              <p id="formTrackSubtitle" class="credential-subtitle"></p>
+              <div class="credential-spec-row">
+                <span class="credential-spec-label" data-i18n="apply.passSim.eligibilityLabel">Eligibility</span>
+                <span id="formTrackEligibility" class="credential-spec-val"></span>
+              </div>
+              <div class="credential-spec-row">
+                <span class="credential-spec-label" data-i18n="apply.passSim.scopeLabel">Mandate &amp; Access</span>
+                <span id="formTrackScope" class="credential-spec-val"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-panel">
+            <div id="dispatchFormWrap">
+              <form id="dispatchForm" novalidate>
+                <div class="form-field">
+                  <label for="dispatchTrackSelect" class="form-label" data-i18n="apply.trackLabel">Credential Track</label>
+                  <select id="dispatchTrackSelect" class="form-select"></select>
+                </div>
+
+                <div class="form-field">
+                  <label for="dispatchNameInput" class="form-label" data-i18n="apply.nameLabel">Full Name</label>
+                  <input type="text" id="dispatchNameInput" class="form-input" autocomplete="name" required />
+                </div>
+
+                <div class="form-field">
+                  <label for="dispatchEmailInput" class="form-label" data-i18n="apply.emailLabel">Institutional or Personal Email</label>
+                  <input type="email" id="dispatchEmailInput" class="form-input" autocomplete="email" required />
+                </div>
+
+                <div class="form-field">
+                  <label for="dispatchInstInput" class="form-label" data-i18n="apply.institutionLabel">University / Organisation</label>
+                  <input type="text" id="dispatchInstInput" class="form-input" autocomplete="organization" required />
+                </div>
+
+                <div class="form-field">
+                  <label for="dispatchMotivationInput" class="form-label" data-i18n="apply.motivationLabel">Diplomatic Focus &amp; Statement of Interest</label>
+                  <textarea id="dispatchMotivationInput" class="form-textarea" rows="5"></textarea>
+                </div>
+
+                <div id="dispatchFormError" class="form-error" role="alert" aria-live="polite"></div>
+
+                <button type="submit" class="btn-gold" style="width:100%;margin-top:0.35rem;" data-i18n="apply.submitLabel">
+                  Dispatch Application
+                </button>
+              </form>
+            </div>
+
+            <div id="dispatchSuccessWrap" tabindex="-1" hidden>
+              <div style="padding:1.1rem;border-radius:var(--radius-input);background:rgba(140,212,178,0.1);border:1px solid rgba(140,212,178,0.35);margin-bottom:1rem;">
+                <h2 class="font-display" style="font-size:1.12rem;font-weight:600;margin:0 0 0.35rem;color:var(--sdf-ivory);" data-i18n="apply.successTitle">
+                  Pre-Registration Recorded
+                </h2>
+                <p style="margin:0;color:var(--sdf-slate);font-size:0.88rem;line-height:1.6;" data-i18n="apply.successBody">
+                  Your accreditation intent has been logged locally and formatted for the SDF ’27 Secretariat. Official selection notices follow the March 2027 opening and April 2027 roster seal.
+                </p>
+              </div>
+
+              <pre id="dispatchProtocolSummary" class="font-mono-code" style="padding:0.9rem;border-radius:var(--radius-input);background:#050C18;border:1px solid var(--sdf-hairline);color:var(--sdf-gold-pale);font-size:0.74rem;white-space:pre-wrap;overflow-x:auto;margin:0 0 1.1rem;"></pre>
+
+              <div class="form-success-actions">
+                <button type="button" id="copyDispatchReceiptBtn" class="btn-obsidian">Copy Receipt</button>
+                <a href="index.html" class="btn-gold" data-i18n="nav.homeBtn">Home</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>SDFShell.footer();</script>
+
+  <script src="js/flags-data.js"></script>
+  <script src="js/i18n-data.js"></script>
+  <script src="js/ui-app.js"></script>
+</body>
+</html>

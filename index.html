@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-page="home">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -10,6 +10,12 @@
   <!-- INTRO TOGGLE: set SHOW_INTRO to true to play the opening intro on page load.
        Per-visit override without editing: ?intro=1 (show) or ?intro=0 (hide) -->
   <script>
+    /* These sections moved to their own pages; keep old links working */
+    (function () {
+      var moved = { '#apply': 'apply.html', '#chronicle': 'program.html', '#partners': 'partnership.html' };
+      if (moved[window.location.hash]) window.location.replace(moved[window.location.hash]);
+    })();
+
     (function () {
       var SHOW_INTRO = false;
       var q = /[?&]intro=([01])(?:&|$)/.exec(window.location.search);
@@ -24,36 +30,9 @@
 
   <!-- V2 Deep Diplomatic Navy & Brushed Champagne-Gold Editorial Stylesheet -->
   <link rel="stylesheet" href="css/sdf-v2.css" />
+  <script src="js/site-shell.js"></script>
 </head>
 <body>
-
-  <!-- Reusable Monochrome Champagne-Gold SVG Symbols -->
-  <svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;" aria-hidden="true">
-    <defs>
-      <!-- Official Monochrome Geometric SDF ’27 Emblem Silhouette (4-Point Star + Spire + S-Wing) -->
-      <symbol id="sdf-summit-crest" viewBox="0 0 64 96">
-        <!-- 4-Point Concave Star Pinnacle -->
-        <path d="M32 3 Q33.2 10.2 40 11.4 Q33.2 12.6 32 19.8 Q30.8 12.6 24 11.4 Q30.8 10.2 32 3 Z" fill="currentColor" />
-        <!-- Central Diplomatic Spire Needle -->
-        <line x1="32" y1="21" x2="32" y2="91" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity="0.88" />
-        <!-- Right Sweeping Shoulder Wing -->
-        <path d="M32 23 C32 36, 36 42, 46 47 C53 51, 55 58, 55 72 L53 76 C51 64, 46 58, 38 54 C35 52, 33 48, 32 43 Z" fill="currentColor" opacity="0.72" />
-        <!-- Left Sweeping S-Ribbon -->
-        <path d="M10 25 C12 37, 23 41, 35 45 C23 47, 19 52, 22 57 C27 63, 47 64, 49 77 C50 84, 41 90, 33 93 C39 87, 42 81, 40 75 C37 68, 17 65, 11 54 C7 45, 8 34, 10 25 Z" fill="currentColor" />
-      </symbol>
-
-      <!-- Monochrome Gold GDD (Genç Diplomasi Derneği) Diplomatic Emblem -->
-      <symbol id="gdd-monogram-crest" viewBox="0 0 64 64">
-        <circle cx="32" cy="32" r="28" fill="none" stroke="currentColor" stroke-width="1.35" />
-        <circle cx="32" cy="32" r="22" fill="none" stroke="currentColor" stroke-width="0.9" opacity="0.6" />
-        <ellipse cx="32" cy="32" rx="11" ry="22" fill="none" stroke="currentColor" stroke-width="0.9" opacity="0.55" />
-        <line x1="10" y1="32" x2="54" y2="32" stroke="currentColor" stroke-width="0.9" opacity="0.55" />
-        <path d="M21 27 C17.6 27, 15.6 29.4, 15.6 32 C15.6 34.8, 17.6 37, 21 37 L23.5 37 L23.5 32.5 L20.4 32.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
-        <path d="M27.5 27 L31.2 27 C34.4 27, 36.2 29.1, 36.2 32 C36.2 34.9, 34.4 37, 31.2 37 L27.5 37 Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" />
-        <path d="M40 27 L43.7 27 C46.9 27, 48.7 29.1, 48.7 32 C48.7 34.9, 46.9 37, 43.7 37 L40 37 Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" />
-      </symbol>
-    </defs>
-  </svg>
 
   <!-- ========================================================================
        FIRST-VISIT CINEMATIC PROTOCOL WELCOME (~6.0s TWO-PHASE SEQUENCE)
@@ -101,139 +80,12 @@
     if (window.SDF_SHOW_INTRO) document.getElementById('protocolWelcome').classList.remove('is-hidden');
   </script>
 
-  <!-- ========================================================================
-       FLOATING OBSIDIAN-GLASS COMMAND CAPSULE (Single-Line, Height: 58px)
-       ======================================================================== -->
-  <header class="command-capsule-wrap">
-    <nav class="command-capsule" aria-label="Primary Protocol Navigation">
-      <a href="#heroStage" class="capsule-brand" aria-label="Sarajevo Diplomacy Forum ’27">
-        <img src="assets/sdf27-emblem-clear.png" alt="Sarajevo Diplomacy Forum ’27 Logo" class="capsule-logo-img" />
-        <span class="capsule-brand-stack">
-          <span class="capsule-brand-main">SARAJEVO</span>
-          <span class="capsule-brand-sub">DIPLOMACY FORUM <em>’27</em></span>
-        </span>
-      </a>
-
-      <div class="capsule-controls">
-        <!-- Architectural Protocol Language Dropdown (Click Active Code to Reveal Options) -->
-        <div class="lang-dropdown" id="langDropdown">
-          <button type="button" id="langDropdownBtn" class="lang-dropdown-trigger" aria-haspopup="listbox" aria-expanded="false" aria-label="Select Language">
-            <span id="langActiveCode" class="lang-active-code">EN</span>
-            <svg class="lang-chevron" width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-              <path d="M2.5 4.5L6 8L9.5 4.5" stroke-linecap="round" stroke-linejoin="round"></path>
-            </svg>
-          </button>
-          <div id="langDropdownMenu" class="lang-dropdown-menu" role="listbox" aria-label="Languages">
-            <button type="button" class="lang-dropdown-option is-active" data-lang-btn="en" role="option" aria-selected="true">
-              <span class="lang-opt-code">EN</span>
-              <span class="lang-opt-name">English</span>
-            </button>
-            <button type="button" class="lang-dropdown-option" data-lang-btn="bs" role="option" aria-selected="false">
-              <span class="lang-opt-code">BS</span>
-              <span class="lang-opt-name">Bosanski</span>
-            </button>
-            <button type="button" class="lang-dropdown-option" data-lang-btn="tr" role="option" aria-selected="false">
-              <span class="lang-opt-code">TR</span>
-              <span class="lang-opt-name">Türkçe</span>
-            </button>
-          </div>
-        </div>
-        <span class="capsule-v-rule" aria-hidden="true"></span>
-
-        <!-- Protocol Index Drawer Trigger -->
-        <button type="button" id="navIndexBtn" class="capsule-ghost-btn" aria-expanded="false" aria-controls="protocolIndexOverlay">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
-            <line x1="4" y1="8" x2="20" y2="8"></line>
-            <line x1="4" y1="16" x2="14" y2="16"></line>
-          </svg>
-          <span class="capsule-index-label" data-i18n="nav.indexBtn">Protocol Index</span>
-        </button>
-
-        <!-- Primary Champagne-Gold Apply CTA -->
-        <a href="#apply" id="navApplyBtn" class="btn-gold capsule-cta" data-i18n="nav.applyBtn">
-          Apply
-        </a>
-      </div>
-    </nav>
-  </header>
-
-  <!-- ========================================================================
-       FULL-SCREEN EDITORIAL PROTOCOL FIHRIST OVERLAY
-       ======================================================================== -->
-  <aside id="protocolIndexOverlay" class="fihrist-overlay" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Protocol Index">
-    <div class="fihrist-inner">
-      <div class="fihrist-topbar">
-        <div class="capsule-brand">
-          <img src="assets/sdf27-emblem-clear.png" alt="Sarajevo Diplomacy Forum ’27 Logo" class="capsule-logo-img" />
-          <span class="capsule-brand-stack">
-            <span class="capsule-brand-main">SARAJEVO</span>
-            <span class="capsule-brand-sub">DIPLOMACY FORUM <em>’27</em></span>
-          </span>
-        </div>
-
-        <button type="button" id="closeIndexBtn" class="btn-obsidian">
-          <span data-i18n="nav.closeBtn">Close</span>
-          <span aria-hidden="true">✕</span>
-        </button>
-      </div>
-
-      <div class="fihrist-grid">
-        <!-- Left Column: Numbered Editorial Summit Chapters -->
-        <div>
-          <h2 class="fihrist-section-title" data-i18n="nav.chaptersLabel">Summit Chapters</h2>
-          <ul class="fihrist-chapters">
-            <li>
-              <a href="#heroStage" class="fihrist-chapter-link" data-fihrist-link>
-                <span class="fihrist-chapter-num">01</span>
-                <span class="fihrist-chapter-text" data-i18n="nav.chapterStage">Summit Hall</span>
-              </a>
-            </li>
-            <li>
-              <a href="#architecture" class="fihrist-chapter-link" data-fihrist-link>
-                <span class="fihrist-chapter-num">02</span>
-                <span class="fihrist-chapter-text" data-i18n="nav.chapterManifesto">Diplomatic Architecture</span>
-              </a>
-            </li>
-            <li>
-              <a href="#chronicle" class="fihrist-chapter-link" data-fihrist-link>
-                <span class="fihrist-chapter-num">03</span>
-                <span class="fihrist-chapter-text" data-i18n="nav.chapterChronicle">Four-Day Chronicle</span>
-              </a>
-            </li>
-            <li>
-              <a href="#apply" class="fihrist-chapter-link" data-fihrist-link>
-                <span class="fihrist-chapter-num">04</span>
-                <span class="fihrist-chapter-text" data-i18n="nav.chapterApply">Accreditation Portal</span>
-              </a>
-            </li>
-            <li>
-              <a href="#partners" class="fihrist-chapter-link" data-fihrist-link>
-                <span class="fihrist-chapter-num">05</span>
-                <span class="fihrist-chapter-text" data-i18n="nav.chapterPartners">Institutional Partners</span>
-              </a>
-            </li>
-          </ul>
-        </div>
-
-        <!-- Right Column: Participating Delegations Quick-Focus Grid -->
-        <div>
-          <h2 class="fihrist-section-title" data-i18n="nav.delegationsLabel">Participating Delegations</h2>
-          <div id="indexDelegationGrid" class="fihrist-delegations-grid"></div>
-        </div>
-      </div>
-
-      <div class="fihrist-stamp">
-        <span data-i18n="hero.dateVenue">3–6 May 2027 · International University of Sarajevo</span>
-        <span style="color:var(--sdf-gold-pale);" data-i18n="nav.organisersLabel">IUS Law Club × Youth Diplomacy Association (GDD)</span>
-      </div>
-    </div>
-  </aside>
+  <script>SDFShell.header();</script>
 
   <!-- ========================================================================
        STAGE I: PURE MONUMENTAL CONFERENCE AUDITORIUM HERO (#heroStage)
        ======================================================================== -->
   <section id="heroStage" class="hero-stage" aria-label="Sarajevo Diplomacy Forum Summit Stage">
-    <div id="mastheadSentinel" class="masthead-sentinel" aria-hidden="true"></div>
     <!-- Photorealistic Grand Turkish Conference Auditorium Backdrop -->
     <div id="hallBackdrop" class="hall-backdrop" aria-hidden="true"></div>
 
@@ -248,12 +100,15 @@
       <p class="hero-motto-line" data-i18n="hero.motto">
         “From Sarajevo to a More Peaceful World”
       </p>
+      <p class="hero-summary" data-i18n="hero.summary">
+        A four-day humanitarian diplomacy forum and ministerial simulation for students and young professionals.
+      </p>
     </div>
 
     <!-- Minimal Bottom Dual-Action Bar (Zero Floating Islands or Flag Clutter) -->
     <div class="hero-bottom-actions">
-      <a href="#apply" id="heroApplyCta" class="btn-gold hero-action-btn">
-        <span data-i18n="hero.applyBtn">Request Accreditation</span>
+      <a href="apply.html" id="heroApplyCta" class="btn-gold hero-action-btn">
+        <span data-i18n="hero.applyBtn">Apply to the Forum</span>
         <span aria-hidden="true">→</span>
       </a>
       <button type="button" id="heroOpenChamberBtn" class="btn-obsidian hero-action-btn">
@@ -278,373 +133,54 @@
   </button>
 
   <!-- ========================================================================
-       STAGE II: EDITORIAL MAGAZINE SPREAD & BORDERLESS CONTRAST LEDGER (#architecture)
+       SHORT SUMMARIES; the detail lives on program / organizers / partnership pages
        ======================================================================== -->
   <main>
-    <section id="architecture" class="section-architecture">
-      <div class="sdf-container">
-        <div class="architecture-grid">
-          <!-- Left Sticky Visual Aperture + Overlapping April 2027 Milestone Plinth -->
-          <div class="manifesto-sticky" data-reveal>
-            <div class="editorial-photo-aperture">
-              <img src="assets/sarajevo-editorial.jpg" alt="Sarajevo Vijećnica and Latin Bridge at twilight" class="editorial-photo-img" loading="lazy" />
-            </div>
-
-            <div class="milestone-plinth milestone-plinth--overlap spotlight-surface">
-              <div class="font-mono-code" style="font-size:0.72rem;color:var(--sdf-gold);letter-spacing:0.1em;" data-i18n="manifesto.milestoneTag">
-                Protocol Milestone
-              </div>
-              <h3 class="font-display" style="font-size:1.12rem;font-weight:600;letter-spacing:-0.018em;margin:0;color:var(--sdf-ivory);" data-i18n="manifesto.milestoneTitle">
-                April 2027 Official Roster Seal
-              </h3>
-              <p style="margin:0;color:var(--sdf-slate);font-size:0.91rem;line-height:1.62;" data-i18n="manifesto.milestoneDesc">
-                Accreditation opens in March 2027. National delegation assignments and ministerial committee rosters are formally sealed and announced in April 2027 ahead of the Sarajevo convening.
-              </p>
-            </div>
-          </div>
-
-          <!-- Right Open-Air Manifesto & Borderless Dual-Pillar Contrast Ledger -->
-          <div class="architecture-editorial-col">
-            <div data-reveal style="--reveal-delay: 60ms;">
-              <h2 class="section-display-heading" data-i18n="manifesto.heading">
-                Humanitarian Diplomacy Anchored in Sarajevo
-              </h2>
-              <p class="manifesto-lead" data-i18n="manifesto.lead">
-                Conceived at the crossroads of European legal memory and contemporary crisis diplomacy, Sarajevo Diplomacy Forum ’27 convenes emerging jurists, diplomats, scholars, and policy practitioners at the International University of Sarajevo from 3-6 May 2027.
-              </p>
-              <p class="manifesto-body" data-i18n="manifesto.body">
-                Co-organised by the IUS Law Club and the Youth Diplomacy Association (Genç Diplomasi Derneği, GDD), the forum pairs public accountability debates with closed-door ministerial negotiation. Every working room and committee feeds directly into the Sarajevo Youth Declaration 2027.
-              </p>
-            </div>
-
-            <div class="contrast-ledger" data-reveal style="--reveal-delay: 140ms;">
-              <article class="ledger-pillar">
-                <div class="ledger-tag" data-i18n="manifesto.pillarOpenTag">Public Track</div>
-                <div>
-                  <h3 class="ledger-title" data-i18n="manifesto.pillarOpenTitle">
-                    Open Diplomacy Panels &amp; Peaceable Words
-                  </h3>
-                  <p class="ledger-desc" data-i18n="manifesto.pillarOpenDesc">
-                    Keynote addresses, thematic panels on Srebrenica, Gaza and contemporary warfare, and forgotten humanitarian crises in Asia, followed by specialised dialogue rooms spanning Press, Medicine &amp; Health, Law, and Economy.
-                  </p>
-                </div>
-              </article>
-
-              <article class="ledger-pillar">
-                <div class="ledger-tag" data-i18n="manifesto.pillarSimTag">Negotiation Track</div>
-                <div>
-                  <h3 class="ledger-title" data-i18n="manifesto.pillarSimTitle">
-                    Closed-Door Ministerial Council Simulation
-                  </h3>
-                  <p class="ledger-desc" data-i18n="manifesto.pillarSimDesc">
-                    Accredited national delegations negotiate binding policy language across Foreign Affairs, Justice &amp; Defence, and Humanitarian Aid, Health &amp; Development committees before convening in the Heads of State &amp; Government Summit.
-                  </p>
-                </div>
-              </article>
-            </div>
-          </div>
+    <section id="about" class="section-plain">
+      <div class="sdf-container about-grid">
+        <img src="assets/sarajevo-editorial.jpg" alt="Vijećnica and the Miljacka river in Sarajevo at dusk" class="about-photo" loading="lazy" data-reveal />
+        <div data-reveal>
+          <h2 class="section-title" data-i18n="about.heading">What is the forum?</h2>
+          <p class="page-lead" data-i18n="about.lead">SDF ’27 brings young lawyers, diplomats and researchers together in Sarajevo to work on today’s humanitarian crises for four days.</p>
+          <dl class="about-points">
+            <div><dt data-i18n="about.openTitle">Open sessions</dt><dd data-i18n="about.openDesc">Panels on Srebrenica, Gaza and forgotten crises, then working rooms on press, health, law and economy.</dd></div>
+            <div><dt data-i18n="about.simTitle">Ministerial simulation</dt><dd data-i18n="about.simDesc">Country delegations negotiate in three committees and reach agreement at a closing summit.</dd></div>
+            <div><dt data-i18n="about.outcomeTitle">The outcome</dt><dd data-i18n="about.outcomeDesc">Both tracks feed one shared text: the Sarajevo Youth Declaration 2027.</dd></div>
+          </dl>
         </div>
       </div>
     </section>
 
-    <!-- ======================================================================
-         STAGE III: INTERACTIVE FOUR-DAY SUMMIT CHRONICLE (#chronicle)
-         ====================================================================== -->
-    <section id="chronicle" class="section-chronicle">
-      <div class="sdf-container">
-        <div class="chronicle-header" data-reveal>
-          <h2 class="section-display-heading" data-i18n="chronicle.heading">
-            Four-Day Summit Chronicle
-          </h2>
-          <p class="chronicle-subtitle" data-i18n="chronicle.subtitle">
-            An ascending diplomatic cadence from open humanitarian inquiry to closed-door treaty drafting and the adoption of the Sarajevo Youth Declaration 2027.
-          </p>
+    <section id="programme" class="section-plain section-plain--deep">
+      <div class="sdf-container" data-reveal>
+        <div class="section-top">
+          <h2 class="section-title" data-i18n="program.homeHeading">Four days in Sarajevo</h2>
+          <a href="program.html" class="text-link"><span data-i18n="program.homeLink">See the full programme</span> <span aria-hidden="true">→</span></a>
         </div>
-
-        <div id="chronicleDayTabs" class="chronicle-day-tabs" role="tablist" aria-label="Summit Days" data-reveal style="--reveal-delay: 80ms;"></div>
-        <div id="chronicleStagePanel" class="chronicle-stage-panel" role="tabpanel" data-reveal style="--reveal-delay: 140ms;"></div>
+        <!-- Filled by renderProgram() in js/ui-app.js -->
+        <ol id="homeProgram" class="day-list"></ol>
       </div>
     </section>
 
-    <!-- ======================================================================
-         STAGE IV: "BOMBA" ACCREDITATION & DIPLOMATIC PASSPORT FOLIOS (#apply)
-         ====================================================================== -->
-    <section id="apply" class="section-apply">
-      <div class="apply-spotlight-rings" aria-hidden="true"></div>
-
-      <div class="sdf-container">
-        <!-- Asymmetric Summons Header + Integrated Observatory Chronometer -->
-        <div class="apply-summons-top" data-reveal>
-          <div class="apply-header">
-            <span class="eyebrow-tag" data-i18n="apply.badge">
-              Official Accreditation · Opening March 2027
-            </span>
-            <h2 class="section-display-heading" data-i18n="apply.heading">
-              Diplomatic Credentials &amp; Application Portal
-            </h2>
-            <p class="apply-lead" data-i18n="apply.lead">
-              Prospective delegates and forum observers may register their intent ahead of the March 2027 accreditation cycle. Official country and committee rosters are sealed in April 2027.
-            </p>
-          </div>
-
-          <div class="countdown-bar countdown-bar--chronometer" aria-label="Countdown to Sarajevo Diplomacy Forum Opening">
-            <div class="countdown-digits">
-              <div class="countdown-unit">
-                <span id="cdDays" class="countdown-num">--</span>
-                <span class="countdown-unit-label" data-i18n="apply.unitDays">Days</span>
-              </div>
-              <div class="countdown-unit">
-                <span id="cdHours" class="countdown-num">--</span>
-                <span class="countdown-unit-label" data-i18n="apply.unitHours">Hours</span>
-              </div>
-              <div class="countdown-unit">
-                <span id="cdMins" class="countdown-num">--</span>
-                <span class="countdown-unit-label" data-i18n="apply.unitMins">Minutes</span>
-              </div>
-            </div>
-            <div class="countdown-meta">
-              <span class="countdown-label" data-i18n="apply.countdownLabel">
-                Countdown to Opening Convocation · 3 May 2027
-              </span>
-              <span class="countdown-note" data-i18n="apply.deadlineNote">
-                Applications open March 2027 · Delegation rosters sealed April 2027
-              </span>
-            </div>
-          </div>
+    <section id="organisers" class="band-light">
+      <div class="sdf-container" data-reveal>
+        <div class="section-top">
+          <h2 class="section-title" data-i18n="organizers.homeHeading">Who is behind it?</h2>
+          <a href="organizers.html" class="text-link"><span data-i18n="organizers.homeLink">Meet the organisers</span> <span aria-hidden="true">→</span></a>
         </div>
-
-        <!-- Two Distinct Physical-Style Diplomatic Passport Folios (Gold-Foil vs Platinum) -->
-        <div class="credentials-grid" data-reveal style="--reveal-delay: 120ms;">
-          <!-- Pass I: Ministerial Simulation Delegate Credential -->
-          <article id="passCardSim" class="credential-pass credential-pass--primary spotlight-surface">
-            <svg class="credential-watermark" aria-hidden="true">
-              <use href="#sdf-summit-crest"></use>
-            </svg>
-
-            <div>
-              <div class="credential-top-strip">
-                <span class="credential-tier-chip" data-i18n="apply.passSim.tier">
-                  Credential Track I · Closed-Door Negotiation
-                </span>
-                <span class="credential-serial">SDF-2027 // COUNCIL</span>
-              </div>
-
-              <h3 class="credential-title" data-i18n="apply.passSim.title">
-                Ministerial Simulation Delegate
-              </h3>
-              <p class="credential-subtitle" data-i18n="apply.passSim.subtitle">
-                Full diplomatic representation inside the Ministerial Council Simulation and Heads of State Summit.
-              </p>
-
-              <div class="credential-specs">
-                <div class="credential-spec-row">
-                  <span class="credential-spec-label" data-i18n="apply.passSim.eligibilityLabel">Eligibility</span>
-                  <span class="credential-spec-val" data-i18n="apply.passSim.eligibility">
-                    University students and young graduates in law, international relations, politics, economics, or public health.
-                  </span>
-                </div>
-                <div class="credential-spec-row">
-                  <span class="credential-spec-label" data-i18n="apply.passSim.scopeLabel">Mandate &amp; Access</span>
-                  <span class="credential-spec-val" data-i18n="apply.passSim.scope">
-                    Assigned national delegation seat across all four days, committee resolution drafting, National Delegation Session, and voting rights on the Sarajevo Youth Declaration 2027.
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <button type="button" class="btn-gold" style="width:100%;" data-open-dispatch="sim">
-              <span data-i18n="apply.passSim.actionLabel">Apply as Delegate</span>
-              <span aria-hidden="true">→</span>
-            </button>
-          </article>
-
-          <!-- Pass II: General Forum Observer Credential -->
-          <article id="passCardGen" class="credential-pass credential-pass--platinum spotlight-surface">
-            <svg class="credential-watermark" aria-hidden="true">
-              <use href="#sdf-summit-crest"></use>
-            </svg>
-
-            <div>
-              <div class="credential-top-strip">
-                <span class="credential-tier-chip" data-i18n="apply.passGen.tier">
-                  Credential Track II · Open Forum
-                </span>
-                <span class="credential-serial">SDF-2027 // PLENARY</span>
-              </div>
-
-              <h3 class="credential-title" data-i18n="apply.passGen.title">
-                General Forum Observer
-              </h3>
-              <p class="credential-subtitle" data-i18n="apply.passGen.subtitle">
-                Direct participation across open humanitarian panels, specialised dialogue rooms, and plenary sessions.
-              </p>
-
-              <div class="credential-specs">
-                <div class="credential-spec-row">
-                  <span class="credential-spec-label" data-i18n="apply.passGen.eligibilityLabel">Eligibility</span>
-                  <span class="credential-spec-val" data-i18n="apply.passGen.eligibility">
-                    Students, researchers, civil society practitioners, and emerging professionals committed to humanitarian diplomacy.
-                  </span>
-                </div>
-                <div class="credential-spec-row">
-                  <span class="credential-spec-label" data-i18n="apply.passGen.scopeLabel">Mandate &amp; Access</span>
-                  <span class="credential-spec-val" data-i18n="apply.passGen.scope">
-                    Opening protocol, all thematic panels, Peaceable Words Specialised Rooms, humanitarian exhibition, cultural reception, and Closing Summit attendance.
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <button type="button" class="btn-obsidian" style="width:100%;border-color:var(--sdf-gold);" data-open-dispatch="gen">
-              <span data-i18n="apply.passGen.actionLabel">Apply as Observer</span>
-              <span aria-hidden="true" style="color:var(--sdf-gold);">→</span>
-            </button>
-          </article>
-        </div>
+        <ul class="logo-row">
+          <li><img src="IUS-LAW-LOGO.jpg" alt="IUS Law Club" class="institution-logo" width="104" height="104" loading="lazy" /></li>
+          <li><img src="assets/gdd-logo.svg" alt="Genç Diplomasi Derneği (GDD)" class="institution-logo institution-logo--wide" width="318" height="104" loading="lazy" /></li>
+          <li class="logo-row-host"><span data-i18n="organizers.host">Host university</span><strong data-i18n="partners.host.name">International University of Sarajevo (IUS)</strong></li>
+        </ul>
       </div>
     </section>
 
-    <!-- ======================================================================
-         STAGE V: ASYMMETRIC INSTITUTIONAL BENTO MOSAIC (#partners)
-         ====================================================================== -->
-    <section id="partners" class="section-partners">
-      <div class="sdf-container">
-        <div style="max-width:680px;margin-bottom:3rem;" data-reveal>
-          <h2 class="section-display-heading" data-i18n="partners.heading">
-            Institutional Co-Organisers &amp; Partners
-          </h2>
-          <p style="margin:0;color:var(--sdf-slate);font-size:0.98rem;" data-i18n="partners.subtitle">
-            Built on academic independence and principled humanitarian dialogue. Partner confirmations are announced strictly upon formal written agreement.
-          </p>
-        </div>
-
-        <!-- Asymmetric 12-Column Architectural Bento Mosaic (Zero 3-Col Equal Row, Zero Dashed Slots) -->
-        <div class="partners-bento-mosaic" data-reveal style="--reveal-delay: 80ms;">
-          <!-- Tile 1 (col-span-7): Co-Organisers Joint Charter Showcase -->
-          <div class="bento-tile bento-tile--organisers spotlight-surface">
-            <h3 class="bento-kicker" data-i18n="partners.coOrganisersTitle">
-              Co-Organising Institutions
-            </h3>
-
-            <div class="organisers-pair">
-              <article class="organiser-entry">
-                <div class="organiser-medallion">
-                  <img src="IUS-LAW-LOGO.jpg" alt="IUS Law Club Emblem" loading="lazy" />
-                </div>
-                <div>
-                  <div class="font-mono-code" style="font-size:0.69rem;color:var(--sdf-gold);margin-bottom:0.2rem;" data-i18n="partners.orgs.0.role">
-                    Co-Organiser · Academic &amp; Legal Protocol
-                  </div>
-                  <h4 class="font-display" style="font-size:1.14rem;font-weight:600;letter-spacing:-0.018em;margin:0 0 0.4rem;color:var(--sdf-ivory);" data-i18n="partners.orgs.0.name">
-                    IUS Law Club
-                  </h4>
-                  <p style="margin:0 0 0.55rem;color:var(--sdf-slate);font-size:0.89rem;line-height:1.6;" data-i18n="partners.orgs.0.desc">
-                    Student-led legal society at the International University of Sarajevo advancing international law scholarship, moot advocacy, and public legal discourse across Bosnia and Herzegovina.
-                  </p>
-                  <span class="font-mono-code" style="font-size:0.7rem;color:var(--sdf-slate-muted);" data-i18n="partners.orgs.0.location">
-                    Sarajevo, Bosnia and Herzegovina
-                  </span>
-                </div>
-              </article>
-
-              <article class="organiser-entry">
-                <div class="organiser-medallion" style="color:var(--sdf-gold);">
-                  <svg width="44" height="44" aria-hidden="true">
-                    <use href="#gdd-monogram-crest"></use>
-                  </svg>
-                </div>
-                <div>
-                  <div class="font-mono-code" style="font-size:0.69rem;color:var(--sdf-gold);margin-bottom:0.2rem;" data-i18n="partners.orgs.1.role">
-                    Co-Organiser · Youth Diplomacy Network
-                  </div>
-                  <h4 class="font-display" style="font-size:1.14rem;font-weight:600;letter-spacing:-0.018em;margin:0 0 0.4rem;color:var(--sdf-ivory);" data-i18n="partners.orgs.1.name">
-                    Genç Diplomasi Derneği (GDD)
-                  </h4>
-                  <p style="margin:0 0 0.55rem;color:var(--sdf-slate);font-size:0.89rem;line-height:1.6;" data-i18n="partners.orgs.1.desc">
-                    Youth Diplomacy Association uniting emerging foreign-policy practitioners, simulation architects, and international scholars around constructive multilateral engagement.
-                  </p>
-                  <span class="font-mono-code" style="font-size:0.7rem;color:var(--sdf-slate-muted);" data-i18n="partners.orgs.1.location">
-                    Türkiye · International Network
-                  </span>
-                </div>
-              </article>
-            </div>
-          </div>
-
-          <!-- Tile 2 (col-span-5): Official Host Venue Atmospheric Tile -->
-          <article class="bento-tile bento-tile--host spotlight-surface">
-            <div class="bento-host-scrim" aria-hidden="true"></div>
-            <div class="bento-host-content">
-              <h3 class="bento-kicker" data-i18n="partners.hostTitle">
-                Official Host Institution
-              </h3>
-              <div class="font-mono-code" style="font-size:0.71rem;color:var(--sdf-gold-pale);margin-bottom:0.35rem;" data-i18n="partners.hostRole">
-                Summit Venue &amp; Academic Host
-              </div>
-              <h4 class="font-display" style="font-size:1.28rem;font-weight:600;letter-spacing:-0.02em;margin:0 0 0.65rem;color:var(--sdf-ivory);line-height:1.22;" data-i18n="partners.hostName">
-                International University of Sarajevo (IUS)
-              </h4>
-              <p style="margin:0;color:var(--sdf-ivory);opacity:0.86;font-size:0.92rem;line-height:1.65;" data-i18n="partners.hostDesc">
-                Situated in Ilidža, Sarajevo, the International University of Sarajevo hosts all plenary panels, Peaceable Words rooms, and Ministerial Council Simulation sessions on 3-6 May 2027.
-              </p>
-            </div>
-          </article>
-
-          <!-- Tile 3 (col-span-5): Strategic Patronage Anchor + Partnership Dossier Action -->
-          <article class="bento-tile bento-tile--patron spotlight-surface">
-            <div>
-              <h3 class="bento-kicker" data-i18n="partners.tiersTitle">
-                Strategic Partnership Architecture
-              </h3>
-              <span class="font-mono-code" style="font-size:0.7rem;color:var(--sdf-gold);display:block;margin-bottom:0.35rem;" data-i18n="partners.tiers.0.tier">
-                Tier I · Patronage
-              </span>
-              <h4 class="font-display" style="font-size:1.22rem;font-weight:600;letter-spacing:-0.018em;margin:0 0 0.5rem;color:var(--sdf-ivory);" data-i18n="partners.tiers.0.title">
-                Strategic Patron
-              </h4>
-              <p style="margin:0 0 1.35rem;color:var(--sdf-slate);font-size:0.91rem;line-height:1.65;" data-i18n="partners.tiers.0.desc">
-                High-level institutional patronage supporting plenary diplomatic convening, international speaker travel, and publication of the Sarajevo Youth Declaration 2027.
-              </p>
-            </div>
-
-            <div class="patron-cta-foot">
-              <p style="margin:0 0 1rem;color:var(--sdf-slate);font-size:0.84rem;line-height:1.58;" data-i18n="partners.dossierNote">
-                All institutional partnerships uphold strict academic independence and editorial neutrality of the Sarajevo Youth Declaration 2027.
-              </p>
-              <button type="button" id="requestDossierBtn" class="btn-gold" style="width:100%;" data-open-dispatch="partner">
-                <span data-i18n="partners.dossierCta">Request Partnership Dossier</span>
-                <span aria-hidden="true">→</span>
-              </button>
-            </div>
-          </article>
-
-          <!-- Tile 4 (col-span-7): Stacked Borderless Architectural Ledger for Tiers II & III -->
-          <div class="bento-tile bento-tile--tiers-ledger spotlight-surface">
-            <article class="tier-ledger-row">
-              <span class="font-mono-code" style="font-size:0.7rem;color:var(--sdf-gold);display:block;margin-bottom:0.3rem;" data-i18n="partners.tiers.1.tier">
-                Tier II · Collaboration
-              </span>
-              <h4 class="font-display" style="font-size:1.14rem;font-weight:600;letter-spacing:-0.018em;margin:0 0 0.4rem;color:var(--sdf-ivory);" data-i18n="partners.tiers.1.title">
-                Institutional Partner
-              </h4>
-              <p style="margin:0;color:var(--sdf-slate);font-size:0.92rem;line-height:1.65;" data-i18n="partners.tiers.1.desc">
-                Diplomatic missions, think tanks, and bar or policy institutions co-curating thematic panels, Peaceable Words rooms, and ministerial briefing materials.
-              </p>
-            </article>
-
-            <article class="tier-ledger-row">
-              <span class="font-mono-code" style="font-size:0.7rem;color:var(--sdf-gold);display:block;margin-bottom:0.3rem;" data-i18n="partners.tiers.2.tier">
-                Tier III · Fellowship
-              </span>
-              <h4 class="font-display" style="font-size:1.14rem;font-weight:600;letter-spacing:-0.018em;margin:0 0 0.4rem;color:var(--sdf-ivory);" data-i18n="partners.tiers.2.title">
-                Academic &amp; Cultural Supporter
-              </h4>
-              <p style="margin:0;color:var(--sdf-slate);font-size:0.92rem;line-height:1.65;" data-i18n="partners.tiers.2.desc">
-                Universities, humanitarian foundations, and cultural bodies supporting delegate fellowships, documentary exhibitions, and public diplomacy receptions.
-              </p>
-            </article>
-          </div>
-        </div>
+    <section class="section-plain closing-cta">
+      <div class="sdf-container" data-reveal>
+        <h2 class="section-title" data-i18n="closing.heading">Applications open in March 2027</h2>
+        <p class="page-lead" data-i18n="closing.lead">See how you can take part as a delegate or as an observer.</p>
+        <a href="apply.html" class="btn-gold hero-action-btn"><span data-i18n="closing.cta">View application options</span> <span aria-hidden="true">→</span></a>
       </div>
     </section>
   </main>
@@ -703,53 +239,64 @@
       </button>
     </header>
 
-    <!-- Compact Live Delegation Briefing Card (Updates on Orbit) -->
+    <!-- Half-Screen Live Delegation Briefing Panel (Updates on Orbit, Minimisable) -->
+    <div class="chamber-dossier-dock">
     <aside class="chamber-dossier-panel" aria-labelledby="drawerCountryName">
-      <div class="drawer-body chamber-dossier-body">
-        <div class="dossier-compact-head">
-          <div id="drawerFlagFrame" class="drawer-flag-frame" aria-hidden="true"></div>
-          <div style="min-width:0;">
-            <div id="drawerRoleTag" class="dossier-compact-role">Host Nation · Western Balkans</div>
-            <h3 id="drawerCountryName" class="dossier-compact-name">Bosnia and Herzegovina</h3>
-          </div>
-          <div class="dossier-head-controls">
-            <span id="drawerIsoCode" class="podium-iso-badge">BIH</span>
-            <button type="button" id="toggleDossierCardBtn" class="dossier-collapse-btn" aria-expanded="true" aria-label="Toggle Dossier">
-              <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                <path d="M4 6l4 4 4-4" stroke-linecap="round" stroke-linejoin="round"></path>
-              </svg>
-            </button>
-          </div>
+      <header class="dossier-head">
+        <div id="drawerFlagFrame" class="drawer-flag-frame" aria-hidden="true"></div>
+        <div class="dossier-head-text">
+          <div id="drawerRoleTag" class="dossier-role">Host Nation · Western Balkans</div>
+          <h3 id="drawerCountryName" class="dossier-name">Bosnia and Herzegovina</h3>
         </div>
-
-        <dl class="dossier-compact-meta">
-          <div>
-            <dt data-i18n="dossier.capitalLabel">Capital</dt>
-            <dd id="drawerCapitalVal">Sarajevo</dd>
-          </div>
-          <div>
-            <dt data-i18n="dossier.statusTitle">Delegation Roster Status</dt>
-            <dd id="drawerStatusBadge">Accreditation Open</dd>
-          </div>
-        </dl>
-
-        <p id="drawerNexusBody" class="dossier-compact-nexus"></p>
-
-        <div class="committee-tabs" role="tablist" aria-label="Ministerial Committee Mandates">
-          <button type="button" class="committee-tab-btn" role="tab" data-committee-tab="foreign" aria-selected="true" data-i18n="dossier.tabForeign">Foreign Affairs</button>
-          <button type="button" class="committee-tab-btn" role="tab" data-committee-tab="justice" aria-selected="false" data-i18n="dossier.tabJustice">Justice &amp; Defence</button>
-          <button type="button" class="committee-tab-btn" role="tab" data-committee-tab="humanitarian" aria-selected="false" data-i18n="dossier.tabHumanitarian">Humanitarian &amp; Health</button>
-        </div>
-        <div id="drawerCommitteeBody" class="dossier-compact-committee" role="tabpanel"></div>
-      </div>
-
-      <div class="chamber-dossier-footer">
-        <button type="button" id="dossierApplyCta" class="btn-gold" style="width:100%;">
-          <span data-i18n="dossier.applyTrackCta">Proceed to Accreditation</span>
-          <span aria-hidden="true">→</span>
+        <button type="button" id="toggleDossierCardBtn" class="dossier-collapse-btn" aria-expanded="true" aria-controls="dossierContent">
+          <span class="dossier-label-min" data-i18n="dossier.minimizeLabel">Minimise</span>
+          <span class="dossier-label-max" data-i18n="dossier.expandLabel">Expand</span>
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M4 10l4-4 4 4" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
         </button>
+      </header>
+
+      <div id="dossierContent" class="dossier-content">
+        <div class="chamber-dossier-body">
+          <dl class="dossier-meta">
+            <div>
+              <dt data-i18n="dossier.capitalLabel">Capital</dt>
+              <dd id="drawerCapitalVal">Sarajevo</dd>
+            </div>
+            <div>
+              <dt data-i18n="dossier.statusTitle">Delegation Roster Status</dt>
+              <dd id="drawerStatusBadge">Accreditation Open</dd>
+            </div>
+          </dl>
+
+          <section>
+            <h4 class="dossier-section-title" data-i18n="dossier.nexusTitle">Sarajevo Diplomatic Nexus</h4>
+            <p id="drawerNexusBody" class="dossier-nexus"></p>
+          </section>
+
+          <section>
+            <h4 class="dossier-section-title" data-i18n="dossier.committeesTitle">Ministerial Committee Mandates</h4>
+            <div class="committee-tabs" role="tablist" aria-label="Ministerial Committee Mandates">
+              <button type="button" class="committee-tab-btn" role="tab" data-committee-tab="foreign" aria-selected="true" data-i18n="dossier.tabForeign">Foreign Affairs</button>
+              <button type="button" class="committee-tab-btn" role="tab" data-committee-tab="justice" aria-selected="false" data-i18n="dossier.tabJustice">Justice &amp; Defence</button>
+              <button type="button" class="committee-tab-btn" role="tab" data-committee-tab="humanitarian" aria-selected="false" data-i18n="dossier.tabHumanitarian">Humanitarian &amp; Health</button>
+            </div>
+            <div id="drawerCommitteeBody" class="dossier-committee" role="tabpanel"></div>
+          </section>
+
+          <p id="drawerStatusDetail" class="dossier-status-detail"></p>
+        </div>
+
+        <div class="chamber-dossier-footer">
+          <a href="apply.html" id="dossierApplyCta" class="btn-gold" style="width:100%;">
+            <span data-i18n="dossier.applyTrackCta">Proceed to Accreditation</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
       </div>
     </aside>
+    </div>
 
     <!-- Bottom Orbit Hint -->
     <div class="chamber-bottom-bar">
@@ -757,120 +304,7 @@
     </div>
   </section>
 
-  <!-- ========================================================================
-       ACCREDITATION & PARTNERSHIP DISPATCH MODAL (#dispatchModal)
-       ======================================================================== -->
-  <div id="dispatchModal" class="dispatch-modal-overlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="dispatchDialogTitle">
-    <div class="dispatch-dialog">
-      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:1.25rem;padding-bottom:1rem;border-bottom:1px solid var(--sdf-hairline);">
-        <div>
-          <h2 id="dispatchDialogTitle" class="font-display" style="font-size:1.22rem;font-weight:600;letter-spacing:-0.018em;margin:0;color:var(--sdf-ivory);" data-i18n="apply.dispatchTitle">
-            Accreditation Pre-Registration Dispatch
-          </h2>
-          <p style="margin:0.3rem 0 0;color:var(--sdf-slate);font-size:0.86rem;" data-i18n="apply.dispatchSubtitle">
-            Submit your profile to receive the official March 2027 application dossier and protocol updates from the Secretariat.
-          </p>
-        </div>
-
-        <button type="button" id="closeDispatchBtn" class="capsule-ghost-btn" data-i18n-aria="nav.closeBtn" aria-label="Close">
-          <span aria-hidden="true">✕</span>
-        </button>
-      </div>
-
-      <div id="dispatchFormWrap">
-        <form id="dispatchForm" novalidate>
-          <div class="form-field">
-            <label for="dispatchTrackSelect" class="form-label" data-i18n="apply.trackLabel">Credential Track</label>
-            <select id="dispatchTrackSelect" class="form-select"></select>
-          </div>
-
-          <div class="form-field">
-            <label for="dispatchNameInput" class="form-label" data-i18n="apply.nameLabel">Full Name</label>
-            <input type="text" id="dispatchNameInput" class="form-input" autocomplete="name" required />
-          </div>
-
-          <div class="form-field">
-            <label for="dispatchEmailInput" class="form-label" data-i18n="apply.emailLabel">Institutional or Personal Email</label>
-            <input type="email" id="dispatchEmailInput" class="form-input" autocomplete="email" required />
-          </div>
-
-          <div class="form-field">
-            <label for="dispatchInstInput" class="form-label" data-i18n="apply.institutionLabel">University / Organisation</label>
-            <input type="text" id="dispatchInstInput" class="form-input" autocomplete="organization" required />
-          </div>
-
-          <div class="form-field">
-            <label for="dispatchMotivationInput" class="form-label" data-i18n="apply.motivationLabel">Diplomatic Focus &amp; Statement of Interest</label>
-            <textarea id="dispatchMotivationInput" class="form-textarea" rows="3"></textarea>
-          </div>
-
-          <div id="dispatchFormError" class="form-error" role="alert" aria-live="polite"></div>
-
-          <button type="submit" class="btn-gold" style="width:100%;margin-top:0.35rem;" data-i18n="apply.submitLabel">
-            Dispatch Application
-          </button>
-        </form>
-      </div>
-
-      <div id="dispatchSuccessWrap" hidden>
-        <div style="padding:1.1rem;border-radius:var(--radius-input);background:rgba(140,212,178,0.1);border:1px solid rgba(140,212,178,0.35);margin-bottom:1rem;">
-          <h3 class="font-display" style="font-size:1.12rem;font-weight:600;margin:0 0 0.35rem;color:var(--sdf-ivory);" data-i18n="apply.successTitle">
-            Pre-Registration Recorded
-          </h3>
-          <p style="margin:0;color:var(--sdf-slate);font-size:0.88rem;line-height:1.6;" data-i18n="apply.successBody">
-            Your accreditation intent has been logged locally and formatted for the SDF ’27 Secretariat. Official selection notices follow the March 2027 opening and April 2027 roster seal.
-          </p>
-        </div>
-
-        <pre id="dispatchProtocolSummary" class="font-mono-code" style="padding:0.9rem;border-radius:var(--radius-input);background:#050C18;border:1px solid var(--sdf-hairline);color:var(--sdf-gold-pale);font-size:0.74rem;white-space:pre-wrap;overflow-x:auto;margin:0 0 1.1rem;"></pre>
-
-        <div style="display:flex;gap:0.75rem;justify-content:flex-end;">
-          <button type="button" id="copyDispatchReceiptBtn" class="btn-obsidian">Copy Receipt</button>
-          <button type="button" id="closeDispatchSuccessBtn" class="btn-gold" data-i18n="apply.closeLabel">Close Dispatch</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ========================================================================
-       FOOTER
-       ======================================================================== -->
-  <footer id="siteFooter" class="site-footer">
-    <div class="sdf-container">
-      <div class="footer-grid">
-        <div style="max-width:460px;">
-          <div style="display:flex;align-items:center;gap:0.85rem;margin-bottom:0.75rem;">
-            <img src="assets/sdf27-emblem-clear.png" alt="Sarajevo Diplomacy Forum ’27" class="footer-logo-img" />
-            <span style="font-family:var(--font-brand);font-size:1.12rem;font-weight:700;letter-spacing:0.08em;color:var(--sdf-ivory);">
-              SARAJEVO DIPLOMACY FORUM <span style="color:var(--sdf-gold);">’27</span>
-            </span>
-          </div>
-          <p style="font-size:0.92rem;color:var(--sdf-gold-pale);margin:0 0 0.45rem;" data-i18n="footer.motto">
-            “From Sarajevo to a More Peaceful World”
-          </p>
-          <p style="margin:0;color:var(--sdf-slate);font-size:0.86rem;" data-i18n="footer.organisersLine">
-            Co-organised by IUS Law Club &amp; Genç Diplomasi Derneği (GDD)
-          </p>
-        </div>
-
-        <div style="display:flex;flex-direction:column;gap:0.75rem;align-items:flex-start;">
-          <div style="font-size:0.9rem;color:var(--sdf-ivory);font-weight:500;" data-i18n="footer.venue">
-            International University of Sarajevo (IUS) · 3–6 May 2027
-          </div>
-          <div style="display:flex;flex-wrap:wrap;gap:0.65rem;">
-            <a href="#heroStage" id="footerBackToStage" class="capsule-ghost-btn" data-i18n="footer.backToStage">
-              Back to Summit Stage
-            </a>
-          </div>
-        </div>
-      </div>
-
-      <div class="footer-bottom">
-        <span data-i18n="footer.rights">© 2027 Sarajevo Diplomacy Forum. Academic independence and diplomatic protocol preserved.</span>
-        <span class="font-mono-code" style="font-size:0.72rem;color:var(--sdf-gold);">SARAJEVO · BIH</span>
-      </div>
-    </div>
-  </footer>
+  <script>SDFShell.footer();</script>
 
   <!-- ========================================================================
        CLASSIC FILE:/// SAFE MODULAR SCRIPTS (STRICT LOAD ORDER)

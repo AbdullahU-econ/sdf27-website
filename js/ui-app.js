@@ -17,12 +17,10 @@
     lang: 'en',
     activeCode: 'BIH',
     activeIndex: 0,
-    activeDayIndex: 0,
     drawerOpen: false,
     drawerCode: 'BIH',
     drawerCommittee: 'foreign',
     fihristOpen: false,
-    dispatchOpen: false,
     dispatchTrack: 'sim',
     introRunning: false,
     introTimers: []
@@ -96,20 +94,10 @@
     if (Array.isArray(global.SDF_COUNTRIES) && global.SDF_COUNTRIES.length > 0) {
       return global.SDF_COUNTRIES;
     }
-    return [
-      { index: 0, code: 'BIH', iso2: 'ba' },
-      { index: 1, code: 'TUR', iso2: 'tr' },
-      { index: 2, code: 'DEU', iso2: 'de' },
-      { index: 3, code: 'FRA', iso2: 'fr' },
-      { index: 4, code: 'GBR', iso2: 'gb' },
-      { index: 5, code: 'ITA', iso2: 'it' },
-      { index: 6, code: 'HRV', iso2: 'hr' },
-      { index: 7, code: 'AUT', iso2: 'at' },
-      { index: 8, code: 'NLD', iso2: 'nl' },
-      { index: 9, code: 'ESP', iso2: 'es' },
-      { index: 10, code: 'POL', iso2: 'pl' },
-      { index: 11, code: 'BEL', iso2: 'be' }
-    ];
+    /* js/flags-data.js owns the list; fall back to the dossiers if it is missing */
+    return Object.keys(global.SDF_DELEGATIONS || {}).map(function (code, i) {
+      return { index: i, code: code };
+    });
   }
 
   function getDelegation(code) {
@@ -147,7 +135,7 @@
   }
 
   function syncBodyScrollLock() {
-    var locked = state.drawerOpen || state.fihristOpen || state.dispatchOpen;
+    var locked = state.drawerOpen || state.fihristOpen;
     document.body.classList.toggle('is-modal-open', locked);
   }
 
@@ -157,7 +145,11 @@
   function applyStaticTranslations() {
     var dict = getDict(state.lang);
     document.documentElement.lang = state.lang;
-    if (dict.metaTitle) {
+    /* Sub-pages name their own title via <html data-title-key="..."> */
+    var titleKey = document.documentElement.getAttribute('data-title-key');
+    if (titleKey) {
+      document.title = t(titleKey) + ' · Sarajevo Diplomacy Forum ’27';
+    } else if (dict.metaTitle) {
       document.title = dict.metaTitle;
     }
 
@@ -212,9 +204,11 @@
     applyStaticTranslations();
     renderPodiumConsole();
     renderFihristDelegations();
-    renderChronicle();
+    renderProgram();
+    renderTeams();
     renderDelegationDrawerContent();
     populateDispatchTrackOptions();
+    renderFormTrack();
   }
 
   /* ------------------------------------------------------------------------
@@ -385,6 +379,14 @@
     }
   }
 
+  /* js/hall-stage.js watches this class and re-centres the flag ring in the free area */
+  function setDossierCollapsed(collapsed) {
+    var chamber = document.getElementById('delegationChamber');
+    var btn = document.getElementById('toggleDossierCardBtn');
+    if (chamber) chamber.classList.toggle('is-dossier-collapsed', collapsed);
+    if (btn) btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+  }
+
   function openDelegationChamber(code, withGlide) {
     clearChamberDragInlineStyles();
     if (code) {
@@ -547,87 +549,74 @@
   }
 
   /* ------------------------------------------------------------------------
-     STAGE III: INTERACTIVE FOUR-DAY SUMMIT CHRONICLE
+     PROGRAMME: short list on index.html, full days on program.html
      ------------------------------------------------------------------------ */
-  function renderChronicle() {
+  function renderProgram() {
     var days = t('chronicle.days', []);
-    if (!Array.isArray(days) || days.length === 0) return;
-    if (state.activeDayIndex < 0 || state.activeDayIndex >= days.length) {
-      state.activeDayIndex = 0;
+    if (!Array.isArray(days)) return;
+    var homeList = document.getElementById('homeProgram');
+    var dayNav = document.getElementById('programDayNav');
+    var dayWrap = document.getElementById('programDays');
+
+    if (homeList) {
+      homeList.innerHTML = days.map(function (d) {
+        return '<li><a href="program.html#' + escapeHtml(d.id) + '" class="day-row">' +
+          '<span class="day-row-date">' + escapeHtml(d.dateLabel) + '</span>' +
+          '<span class="day-row-title">' + escapeHtml(d.title) + '</span>' +
+          '<span class="day-row-format">' + escapeHtml(d.formatTag) + '</span></a></li>';
+      }).join('');
     }
 
-    var tabsWrap = document.getElementById('chronicleDayTabs');
-    var panelWrap = document.getElementById('chronicleStagePanel');
-    if (!tabsWrap || !panelWrap) return;
-
-    var tabsHtml = '';
-    for (var i = 0; i < days.length; i++) {
-      var d = days[i];
-      var selected = i === state.activeDayIndex;
-      tabsHtml +=
-        '<button type="button" class="day-tab-btn" role="tab" data-day-idx="' +
-        i +
-        '" aria-selected="' +
-        (selected ? 'true' : 'false') +
-        '">' +
-        '<span class="day-tab-date">' +
-        escapeHtml(d.dateLabel) +
-        '</span>' +
-        '<span class="day-tab-title">' +
-        escapeHtml(d.title) +
-        '</span>' +
-        '</button>';
-    }
-    tabsWrap.innerHTML = tabsHtml;
-
-    var activeDay = days[state.activeDayIndex];
-    var sessions = Array.isArray(activeDay.sessions) ? activeDay.sessions : [];
-    var sessionsHtml = '';
-    var remCount = Math.max(0, sessions.length - 1);
-    for (var j = 0; j < sessions.length; j++) {
-      var s = sessions[j];
-      var isAnchor = j === 0;
-      var isOddTail = j === sessions.length - 1 && remCount % 2 === 1;
-      var spanClass = (isAnchor || isOddTail) ? ' session-bento--wide' : '';
-      var anchorClass = isAnchor ? ' session-bento--anchor' : '';
-      sessionsHtml +=
-        '<article class="session-item spotlight-surface' +
-        spanClass +
-        anchorClass +
-        '">' +
-        '<span class="session-tag">' +
-        escapeHtml(s.tag) +
-        '</span>' +
-        '<h4 class="session-title">' +
-        escapeHtml(s.title) +
-        '</h4>' +
-        '<p class="session-desc">' +
-        escapeHtml(s.desc) +
-        '</p>' +
-        '</article>';
+    if (dayNav) {
+      dayNav.innerHTML = days.map(function (d) {
+        return '<a href="#' + escapeHtml(d.id) + '">' + escapeHtml(d.dateLabel.replace(/\s*2027\.?$/, '')) + '</a>';
+      }).join('');
     }
 
-    panelWrap.innerHTML =
-      '<aside class="chronicle-day-summary-box chronicle-visual-card">' +
-      '<div class="chronicle-visual-bg" aria-hidden="true"></div>' +
-      '<div class="chronicle-visual-content">' +
-      '<span class="chronicle-format-pill">' +
-      escapeHtml(activeDay.formatTag) +
-      '</span>' +
-      '<div class="font-mono-code" style="font-size:0.76rem;color:var(--sdf-gold-pale);margin-bottom:0.35rem;">' +
-      escapeHtml(activeDay.dateLabel) +
-      '</div>' +
-      '<h3 class="font-display" style="font-size:1.32rem;font-weight:600;letter-spacing:-0.02em;margin:0 0 0.65rem;color:var(--sdf-ivory);line-height:1.22;">' +
-      escapeHtml(activeDay.title) +
-      '</h3>' +
-      '<p style="margin:0;color:var(--sdf-ivory);opacity:0.86;font-size:0.88rem;line-height:1.62;">' +
-      escapeHtml(activeDay.summary) +
-      '</p>' +
-      '</div>' +
-      '</aside>' +
-      '<div class="chronicle-sessions-bento">' +
-      sessionsHtml +
-      '</div>';
+    if (dayWrap) {
+      dayWrap.innerHTML = days.map(function (d) {
+        var sessions = d.sessions.map(function (s) {
+          return '<li class="session-row"><span class="session-row-tag">' + escapeHtml(s.tag) + '</span>' +
+            '<div><h3>' + escapeHtml(s.title) + '</h3><p>' + escapeHtml(s.desc) + '</p></div></li>';
+        }).join('');
+        return '<section id="' + escapeHtml(d.id) + '" class="program-day">' +
+          '<div class="program-day-head"><p class="program-day-date">' + escapeHtml(d.dateLabel) + '</p>' +
+          '<h2 class="section-title">' + escapeHtml(d.title) + '</h2>' +
+          '<p>' + escapeHtml(d.summary) + '</p></div>' +
+          '<ol class="session-list">' + sessions + '</ol></section>';
+      }).join('');
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     ORGANISING TEAMS (organizers.html, data in js/team-data.js)
+     ------------------------------------------------------------------------ */
+  function renderTeams() {
+    var wrap = document.getElementById('teamSections');
+    if (!wrap) return;
+
+    function pick(texts) {
+      return texts ? texts[state.lang] || texts.en || '' : '';
+    }
+
+    wrap.innerHTML = (global.SDF_TEAMS || []).map(function (team) {
+      var members = team.members.map(function (m) {
+        var photo = m.photo
+          ? '<img src="' + escapeHtml(m.photo) + '" alt="" loading="lazy" />'
+          : '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="24" r="11"></circle><path d="M10 64c0-14 9.5-23 22-23s22 9 22 23z"></path></svg>';
+        var link = m.linkedin
+          ? '<a href="' + escapeHtml(m.linkedin) + '" class="text-link" target="_blank" rel="noopener">LinkedIn</a>'
+          : '';
+        return '<li class="member' + (m.name ? '' : ' member--empty') + '">' +
+          '<div class="member-photo">' + photo + '</div>' +
+          '<h4>' + escapeHtml(m.name || t('organizers.namePlaceholder')) + '</h4>' +
+          '<p>' + escapeHtml(pick(m.role) || t('organizers.rolePlaceholder')) + '</p>' + link + '</li>';
+      }).join('');
+      return '<section id="' + escapeHtml(team.id) + '" class="team">' +
+        '<div class="team-head"><h3>' + escapeHtml(pick(team.name)) + '</h3>' +
+        '<p>' + escapeHtml(pick(team.desc)) + '</p></div>' +
+        '<ul class="member-grid">' + members + '</ul></section>';
+    }).join('');
   }
 
   /* ------------------------------------------------------------------------
@@ -683,7 +672,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     ACCREDITATION & PARTNERSHIP DISPATCH MODAL
+     APPLICATION FORM PAGE (apply-form.html)
      ------------------------------------------------------------------------ */
   function populateDispatchTrackOptions() {
     var sel = document.getElementById('dispatchTrackSelect');
@@ -700,39 +689,36 @@
     sel.value = current;
   }
 
-  function openDispatchModal(track) {
-    state.dispatchTrack = track || 'sim';
-    populateDispatchTrackOptions();
-
-    var formWrap = document.getElementById('dispatchFormWrap');
-    var successWrap = document.getElementById('dispatchSuccessWrap');
-    var errEl = document.getElementById('dispatchFormError');
-    if (formWrap) formWrap.hidden = false;
-    if (successWrap) successWrap.hidden = true;
-    if (errEl) errEl.textContent = '';
-
-    var modal = document.getElementById('dispatchModal');
-    state.dispatchOpen = true;
-    if (modal) {
-      modal.classList.add('is-open');
-      modal.setAttribute('aria-hidden', 'false');
-    }
-    syncBodyScrollLock();
-
-    setTimeout(function () {
-      var nameInput = document.getElementById('dispatchNameInput');
-      if (nameInput) nameInput.focus();
-    }, 80);
+  function readTrackFromUrl() {
+    var m = /[?&]track=(sim|gen|partner)(?:&|$)/.exec(global.location.search);
+    return m ? m[1] : 'sim';
   }
 
-  function closeDispatchModal() {
-    var modal = document.getElementById('dispatchModal');
-    state.dispatchOpen = false;
-    if (modal) {
-      modal.classList.remove('is-open');
-      modal.setAttribute('aria-hidden', 'true');
+  /* Page title, back link and track summary follow the selected track */
+  function renderFormTrack() {
+    var card = document.getElementById('formTrackCard');
+    if (!card) return;
+    var isPartner = state.dispatchTrack === 'partner';
+
+    function setText(id, val) {
+      var el = document.getElementById(id);
+      if (el) el.textContent = val;
     }
-    syncBodyScrollLock();
+
+    setText('formPageTitle', t(isPartner ? 'partners.dossierCta' : 'apply.formTitle'));
+    setText('formPageLead', t(isPartner ? 'partners.dossierNote' : 'apply.dispatchSubtitle'));
+    setText('formBackLabel', t(isPartner ? 'nav.partnership' : 'apply.backToOptions'));
+    var back = document.getElementById('formBackLink');
+    if (back) back.setAttribute('href', isPartner ? 'partnership.html' : 'apply.html');
+
+    card.hidden = isPartner;
+    if (!isPartner) {
+      var pass = state.dispatchTrack === 'gen' ? 'apply.passGen.' : 'apply.passSim.';
+      setText('formTrackTitle', t(pass + 'title'));
+      setText('formTrackSubtitle', t(pass + 'subtitle'));
+      setText('formTrackEligibility', t(pass + 'eligibility'));
+      setText('formTrackScope', t(pass + 'scope'));
+    }
   }
 
   function handleDispatchSubmit(e) {
@@ -758,6 +744,8 @@
         tr: 'Lütfen ad-soyad, geçerli bir e-posta adresi ve kurum bilgisini eksiksiz giriniz.'
       };
       if (errEl) errEl.textContent = msgMap[state.lang] || msgMap.en;
+      var firstInvalid = !nameVal ? nameIn : (!emailOk ? emailIn : instIn);
+      if (firstInvalid) firstInvalid.focus();
       return;
     }
 
@@ -809,7 +797,10 @@
     var formWrap = document.getElementById('dispatchFormWrap');
     var successWrap = document.getElementById('dispatchSuccessWrap');
     if (formWrap) formWrap.hidden = true;
-    if (successWrap) successWrap.hidden = false;
+    if (successWrap) {
+      successWrap.hidden = false;
+      successWrap.focus();
+    }
   }
 
   /* ------------------------------------------------------------------------
@@ -969,7 +960,11 @@
       if (fihristCountry) {
         var fCode = fihristCountry.getAttribute('data-fihrist-country');
         closeProtocolIndex();
-        openDelegationChamber(fCode, true);
+        if (document.getElementById('delegationChamber')) {
+          openDelegationChamber(fCode, true);
+        } else {
+          global.location.href = 'index.html#delegations=' + fCode;
+        }
         return;
       }
 
@@ -980,29 +975,12 @@
         return;
       }
 
-      /* Chronicle Day Tab Click */
-      var dayTab = e.target.closest('[data-day-idx]');
-      if (dayTab) {
-        state.activeDayIndex = parseInt(dayTab.getAttribute('data-day-idx'), 10) || 0;
-        renderChronicle();
-        triggerSoftFade(document.getElementById('chronicleStagePanel'));
-        return;
-      }
-
       /* Dossier Committee Tab Click */
       var commTab = e.target.closest('[data-committee-tab]');
       if (commTab) {
         state.drawerCommittee = commTab.getAttribute('data-committee-tab') || 'foreign';
         renderDelegationDrawerContent();
         triggerSoftFade(document.getElementById('drawerCommitteeBody'));
-        return;
-      }
-
-      /* Dispatch Modal Open Triggers */
-      var dispatchTrigger = e.target.closest('[data-open-dispatch]');
-      if (dispatchTrigger) {
-        var track = dispatchTrigger.getAttribute('data-open-dispatch') || 'sim';
-        openDispatchModal(track);
         return;
       }
     });
@@ -1056,37 +1034,24 @@
     var toggleDossierBtn = document.getElementById('toggleDossierCardBtn');
     if (toggleDossierBtn) {
       toggleDossierBtn.addEventListener('click', function () {
-        var panel = document.querySelector('.chamber-dossier-panel');
-        if (!panel) return;
-        var collapsed = panel.classList.toggle('is-collapsed');
-        toggleDossierBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        var chamber = document.getElementById('delegationChamber');
+        setDossierCollapsed(!(chamber && chamber.classList.contains('is-dossier-collapsed')));
       });
     }
 
     var chamberBackdrop = document.getElementById('chamberBackdrop');
     if (chamberBackdrop) chamberBackdrop.addEventListener('click', closeDelegationChamber);
 
-    var dossierApplyCta = document.getElementById('dossierApplyCta');
-    if (dossierApplyCta) {
-      dossierApplyCta.addEventListener('click', function () {
-        closeDelegationChamber();
-        var applySec = document.getElementById('apply');
-        if (applySec) {
-          applySec.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
-        }
-      });
-    }
-
-    /* Dispatch Modal Form & Close */
+    /* Application Form */
     var dispatchForm = document.getElementById('dispatchForm');
     if (dispatchForm) dispatchForm.addEventListener('submit', handleDispatchSubmit);
 
-    var closeDispatchBtn = document.getElementById('closeDispatchBtn');
-    if (closeDispatchBtn) closeDispatchBtn.addEventListener('click', closeDispatchModal);
-
-    var closeDispatchSuccessBtn = document.getElementById('closeDispatchSuccessBtn');
-    if (closeDispatchSuccessBtn) {
-      closeDispatchSuccessBtn.addEventListener('click', closeDispatchModal);
+    var trackSelect = document.getElementById('dispatchTrackSelect');
+    if (trackSelect) {
+      trackSelect.addEventListener('change', function () {
+        state.dispatchTrack = trackSelect.value;
+        renderFormTrack();
+      });
     }
 
     var copyReceiptBtn = document.getElementById('copyDispatchReceiptBtn');
@@ -1104,23 +1069,12 @@
       });
     }
 
-    var dispatchOverlay = document.getElementById('dispatchModal');
-    if (dispatchOverlay) {
-      dispatchOverlay.addEventListener('click', function (e) {
-        if (e.target === dispatchOverlay) closeDispatchModal();
-      });
-    }
-
     /* Escape Key Handling */
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
         closeLangDropdown();
         if (state.introRunning) {
           finishProtocolIntro();
-          return;
-        }
-        if (state.dispatchOpen) {
-          closeDispatchModal();
           return;
         }
         if (state.drawerOpen) {
@@ -1145,7 +1099,8 @@
       var detail = (e && e.detail) || {};
       var code = detail.code || state.activeCode || 'BIH';
       setActiveCountryByCode(code, detail.index);
-      openDelegationDrawer(code);
+      setDossierCollapsed(false);
+      if (!state.drawerOpen) openDelegationDrawer(code);
     });
 
     global.addEventListener('sdf:introcomplete', function () {
@@ -1153,6 +1108,22 @@
         finishProtocolIntro();
       }
     });
+  }
+
+  /* index.html#delegations or #delegations=TUR opens the flag screen from any page */
+  function openChamberFromHash() {
+    var m = /^#delegations(?:=([A-Z]{3}))?$/.exec(global.location.hash);
+    if (!m || !document.getElementById('delegationChamber')) return;
+    /* Drop the hash so the same link works again after closing */
+    global.history.replaceState(null, '', global.location.pathname + global.location.search);
+    openDelegationChamber(m[1] || state.activeCode, false);
+  }
+
+  /* Programme days are rendered after load, so the browser misses #day2 on its own */
+  function scrollToRenderedHash() {
+    var m = /^#(day\d)$/.exec(global.location.hash);
+    var el = m && document.getElementById(m[1]);
+    if (el) el.scrollIntoView({ behavior: 'instant' });
   }
 
   function initScrollRevealAndSpotlights() {
@@ -1169,6 +1140,14 @@
         { threshold: 0 }
       );
       mastheadIo.observe(sentinel);
+    }
+
+    /* Narrow screens: the delegations tab leaves with the hero so it never covers text */
+    var hero = document.getElementById('heroStage');
+    if (hero && typeof IntersectionObserver === 'function') {
+      new IntersectionObserver(function (entries) {
+        document.body.classList.toggle('is-past-hero', !entries[entries.length - 1].isIntersecting);
+      }, { rootMargin: '-45% 0px 0px 0px' }).observe(hero);
     }
 
     var revealEls = document.querySelectorAll('[data-reveal]');
@@ -1223,13 +1202,16 @@
       if (initCode) state.activeCode = initCode;
     }
 
-
+    state.dispatchTrack = readTrackFromUrl();
     setLanguage(state.lang);
     updateCountdown();
     setInterval(updateCountdown, 15000);
     bindCredentialFoilTilt();
     initScrollRevealAndSpotlights();
     bindEvents();
+    scrollToRenderedHash();
+    openChamberFromHash();
+    global.addEventListener('hashchange', openChamberFromHash);
     /* Toggle lives at the top of index.html (SHOW_INTRO / ?intro=1) */
     if (global.SDF_SHOW_INTRO) startProtocolIntro();
   }
@@ -1249,8 +1231,6 @@
     closeDelegationChamber: closeDelegationChamber,
     openDelegationDrawer: openDelegationDrawer,
     closeDelegationDrawer: closeDelegationDrawer,
-    openDispatchModal: openDispatchModal,
-    closeDispatchModal: closeDispatchModal,
     replayIntro: function () { startProtocolIntro(true); }
   };
 })(window);

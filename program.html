@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en" data-page="program" data-title-key="program.heading">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Programme · Sarajevo Diplomacy Forum ’27</title>
+  <link rel="icon" href="assets/sdf27-emblem-clear.png" />
+  <meta name="description" content="Day-by-day programme of Sarajevo Diplomacy Forum ’27, 3–6 May 2027." />
+
+  <!-- Google Fonts: Cormorant Garamond, Plus Jakarta Sans & JetBrains Mono (latin + latin-ext for full Bosnian & Turkish diacritics) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- V2 Deep Diplomatic Navy & Brushed Champagne-Gold Editorial Stylesheet -->
+  <link rel="stylesheet" href="css/sdf-v2.css" />
+  <script src="js/site-shell.js"></script>
+</head>
+<body>
+  <script>SDFShell.header();</script>
+
+  <main>
+    <header class="page-head">
+      <div class="sdf-container">
+        <h1 class="page-title" data-i18n="program.heading">Programme</h1>
+        <p class="page-lead" data-i18n="program.lead">Four days, from open panels to the adoption of a joint declaration.</p>
+        <p class="page-note" data-i18n="program.note">Times, rooms and speakers will be added as they are confirmed.</p>
+      </div>
+    </header>
+
+    <!-- Filled by renderProgram() in js/ui-app.js from i18n chronicle.days -->
+    <div class="sdf-container program-page">
+      <nav id="programDayNav" class="program-day-nav" data-i18n-aria="nav.program" aria-label="Programme"></nav>
+      <div id="programDays"></div>
+    </div>
+  </main>
+
+  <script>SDFShell.footer();</script>
+
+  <script src="js/flags-data.js"></script>
+  <script src="js/i18n-data.js"></script>
+  <script src="js/ui-app.js"></script>
+</body>
+</html>

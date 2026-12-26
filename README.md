@@ -20,6 +20,12 @@
 | Dosya | Açıklama |
 | --- | --- |
 | `index.html` | Ana sayfa (360° BM meydanı, 12 resmî bayrak, delegasyon penceresi, EN/TR dil desteği ve forum bölümleri) |
+| `program.html` | Dört günlük programın tamamı (metinler `js/i18n-data.js` içinde) |
+| `organizers.html` | Kurumlar ve ekipler (kişiler `js/team-data.js` içinde) |
+| `partnership.html` | Ortaklık seçenekleri |
+| `js/site-shell.js` | Bütün sayfaların ortak üst menüsü ve alt bilgisi |
+| `apply.html` | Başvuru seçenekleri sayfası (delege / gözlemci) |
+| `apply-form.html` | Başvuru formu sayfası (`?track=sim`, `gen` veya `partner`) |
 | `mostar-courtyard-bg.jpg` | Sabit Mostar (Stari Most) arka plan görseli |
 | `sdf27-emblem.png` | SDF '27 amblemi (üst menü, favicon ve merkez meydan madalyonu) |
 | `sdf27-logo.jpg` | SDF '27 tam logosu (alt bilgi / footer) |

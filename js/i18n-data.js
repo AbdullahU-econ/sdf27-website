@@ -12,18 +12,18 @@
     en: {
       metaTitle: 'Sarajevo Diplomacy Forum ’27 - From Sarajevo to a More Peaceful World',
       nav: {
-        indexBtn: 'Protocol Index',
+        indexBtn: 'Menu',
         introBtn: 'Intro',
         applyBtn: 'Apply',
+        homeBtn: 'Home',
         closeBtn: 'Close',
-        chaptersLabel: 'Summit Chapters',
+        chaptersLabel: 'Pages',
         delegationsLabel: 'Participating Delegations',
-        organisersLabel: 'IUS Law Club × Youth Diplomacy Association (GDD)',
-        chapterStage: 'Summit Hall',
-        chapterManifesto: 'Diplomatic Architecture',
-        chapterChronicle: 'Four-Day Chronicle',
-        chapterApply: 'Accreditation Portal',
-        chapterPartners: 'Institutional Partners'
+        about: 'About',
+        program: 'Programme',
+        delegations: 'Delegations',
+        organizers: 'Organisers',
+        partnership: 'Partnership'
       },
       intro: {
         crestLabel: 'Sarajevo Diplomacy Forum ’27',
@@ -38,7 +38,8 @@
         title: 'Sarajevo Diplomacy Forum\u00A0’27',
         motto: '“From Sarajevo to a More Peaceful World”',
         inspectBtn: 'Dossier',
-        applyBtn: 'Request Accreditation',
+        summary: 'A four-day humanitarian diplomacy forum and ministerial simulation for students and young professionals.',
+        applyBtn: 'Apply to the Forum',
         exploreDelegationsBtn: 'Explore Delegations',
         dragHint: 'Drag · Scroll · Arrow Keys',
         stageBadge: 'Ministerial Summit Stage',
@@ -52,23 +53,45 @@
         closeBtn: 'Return to Hall',
         dragHint: 'Drag · Scroll · Arrow Keys'
       },
-      manifesto: {
-        heading: 'Humanitarian Diplomacy Anchored in Sarajevo',
-        lead: 'Conceived at the crossroads of European legal memory and contemporary crisis diplomacy, Sarajevo Diplomacy Forum ’27 convenes emerging jurists, diplomats, scholars, and policy practitioners at the International University of Sarajevo from 3–6 May 2027.',
-        body: 'Co-organised by the IUS Law Club and the Youth Diplomacy Association (Genç Diplomasi Derneği - GDD), the forum pairs public accountability debates with closed-door ministerial negotiation. Every working room and committee feeds directly into the Sarajevo Youth Declaration 2027.',
-        pillarOpenTag: 'Public Track',
-        pillarOpenTitle: 'Open Diplomacy Panels & Peaceable Words',
-        pillarOpenDesc: 'Keynote addresses, thematic panels on Srebrenica, Gaza and contemporary warfare, and forgotten humanitarian crises in Asia, followed by specialised dialogue rooms spanning Press, Medicine & Health, Law, and Economy.',
-        pillarSimTag: 'Negotiation Track',
-        pillarSimTitle: 'Closed-Door Ministerial Council Simulation',
-        pillarSimDesc: 'Accredited national delegations negotiate binding policy language across Foreign Affairs, Justice & Defence, and Humanitarian Aid, Health & Development committees before convening in the Heads of State & Government Summit.',
-        milestoneTag: 'Protocol Milestone',
-        milestoneTitle: 'April 2027 Official Roster Seal',
-        milestoneDesc: 'Accreditation opens in March 2027. National delegation assignments and ministerial committee rosters are formally sealed and announced in April 2027 ahead of the Sarajevo convening.'
+      about: {
+        heading: 'What is the forum?',
+        lead: 'SDF ’27 brings young lawyers, diplomats and researchers together in Sarajevo to work on today’s humanitarian crises for four days.',
+        openTitle: 'Open sessions',
+        openDesc: 'Panels on Srebrenica, Gaza and forgotten crises, then working rooms on press, health, law and economy.',
+        simTitle: 'Ministerial simulation',
+        simDesc: 'Country delegations negotiate in three committees and reach agreement at a closing summit.',
+        outcomeTitle: 'The outcome',
+        outcomeDesc: 'Both tracks feed one shared text: the Sarajevo Youth Declaration 2027.'
+      },
+      program: {
+        heading: 'Programme',
+        lead: 'Four days, from open panels to the adoption of a joint declaration.',
+        note: 'Times, rooms and speakers will be added as they are confirmed.',
+        homeHeading: 'Four days in Sarajevo',
+        homeLink: 'See the full programme'
+      },
+      organizers: {
+        heading: 'Organisers',
+        lead: 'The institutions and teams preparing the forum.',
+        institutions: 'Institutions',
+        teams: 'Teams',
+        teamsNote: 'Team members will be announced soon.',
+        namePlaceholder: 'Name Surname',
+        rolePlaceholder: 'Role',
+        homeHeading: 'Who is behind it?',
+        homeLink: 'Meet the organisers',
+        host: 'Host university'
+      },
+      partnership: {
+        heading: 'Partnership',
+        lead: 'Three ways for institutions to support the forum.'
+      },
+      closing: {
+        heading: 'Applications open in March 2027',
+        lead: 'See how you can take part as a delegate or as an observer.',
+        cta: 'View application options'
       },
       chronicle: {
-        heading: 'Four-Day Summit Chronicle',
-        subtitle: 'An ascending diplomatic cadence from open humanitarian inquiry to closed-door treaty drafting and the adoption of the Sarajevo Youth Declaration 2027.',
         days: [
           {
             id: 'day1',
@@ -107,7 +130,7 @@
           {
             id: 'day2',
             dateLabel: '4 May 2027',
-            title: 'PEACEABLE WORDS - Four Worlds, One Dialogue',
+            title: 'Peaceable Words: Four Worlds, One Dialogue',
             formatTag: 'Specialised Rooms & Briefing',
             summary: 'Practitioners and youth participants convene in thematic dialogue rooms across law, medicine, journalism, and economics before formally launching the Ministerial Council Simulation.',
             sessions: [
@@ -227,7 +250,8 @@
           scope: 'Opening protocol, all thematic panels, Peaceable Words Specialised Rooms, humanitarian exhibition, cultural reception, and Closing Summit attendance.',
           actionLabel: 'Apply as Observer'
         },
-        dispatchTitle: 'Accreditation Pre-Registration Dispatch',
+        formTitle: 'Application Form',
+        backToOptions: 'Application options',
         dispatchSubtitle: 'Submit your profile to receive the official March 2027 application dossier and protocol updates from the Secretariat.',
         trackLabel: 'Credential Track',
         nameLabel: 'Full Name',
@@ -236,50 +260,18 @@
         motivationLabel: 'Diplomatic Focus & Statement of Interest',
         submitLabel: 'Dispatch Application',
         successTitle: 'Pre-Registration Recorded',
-        successBody: 'Your accreditation intent has been logged locally and formatted for the SDF ’27 Secretariat. Official selection notices follow the March 2027 opening and April 2027 roster seal.',
-        closeLabel: 'Close Dispatch'
+        successBody: 'Your accreditation intent has been logged locally and formatted for the SDF ’27 Secretariat. Official selection notices follow the March 2027 opening and April 2027 roster seal.'
       },
       partners: {
-        heading: 'Institutional Co-Organisers & Partners',
-        subtitle: 'Built on academic independence and principled humanitarian dialogue. Partner confirmations are announced strictly upon formal written agreement.',
-        coOrganisersTitle: 'Co-Organising Institutions',
         orgs: [
-          {
-            id: 'ius-law',
-            name: 'IUS Law Club',
-            role: 'Co-Organiser · Academic & Legal Protocol',
-            desc: 'Student-led legal society at the International University of Sarajevo advancing international law scholarship, moot advocacy, and public legal discourse across Bosnia and Herzegovina.',
-            location: 'Sarajevo, Bosnia and Herzegovina'
-          },
-          {
-            id: 'gdd',
-            name: 'Genç Diplomasi Derneği (GDD)',
-            role: 'Co-Organiser · Youth Diplomacy Network',
-            desc: 'Youth Diplomacy Association uniting emerging foreign-policy practitioners, simulation architects, and international scholars around constructive multilateral engagement.',
-            location: 'Türkiye · International Network'
-          }
+          { name: 'IUS Law Club', role: 'Co-organiser · Sarajevo', desc: 'The student law society of the International University of Sarajevo. It works on international law, moot courts and public legal debate.' },
+          { name: 'Genç Diplomasi Derneği (GDD)', role: 'Co-organiser · Türkiye', desc: 'A youth diplomacy association bringing together young foreign-policy researchers and simulation organisers.' }
         ],
-        hostTitle: 'Official Host Institution',
-        hostName: 'International University of Sarajevo (IUS)',
-        hostRole: 'Summit Venue & Academic Host',
-        hostDesc: 'Situated in Ilidža, Sarajevo, the International University of Sarajevo hosts all plenary panels, Peaceable Words rooms, and Ministerial Council Simulation sessions on 3–6 May 2027.',
-        tiersTitle: 'Strategic Partnership Architecture',
+        host: { name: 'International University of Sarajevo (IUS)', role: 'Host university · Ilidža, Sarajevo', desc: 'All panels, working rooms and simulation sessions take place here on 3–6 May 2027.' },
         tiers: [
-          {
-            tier: 'Tier I · Patronage',
-            title: 'Strategic Patron',
-            desc: 'High-level institutional patronage supporting plenary diplomatic convening, international speaker travel, and publication of the Sarajevo Youth Declaration 2027.'
-          },
-          {
-            tier: 'Tier II · Collaboration',
-            title: 'Institutional Partner',
-            desc: 'Diplomatic missions, think tanks, and bar or policy institutions co-curating thematic panels, Peaceable Words rooms, and ministerial briefing materials.'
-          },
-          {
-            tier: 'Tier III · Fellowship',
-            title: 'Academic & Cultural Supporter',
-            desc: 'Universities, humanitarian foundations, and cultural bodies supporting delegate fellowships, documentary exhibitions, and public diplomacy receptions.'
-          }
+          { title: 'Strategic Partner', desc: 'Supports the forum as a whole: the main sessions, speakers’ travel and the publication of the declaration.' },
+          { title: 'Institutional Partner', desc: 'Contributes to the content of panels, working rooms and briefing papers. For diplomatic missions, think tanks and legal institutions.' },
+          { title: 'Academic and Cultural Supporter', desc: 'Supports delegate scholarships, the photo exhibition and the reception. For universities, foundations and cultural institutions.' }
         ],
         dossierCta: 'Request Partnership Dossier',
         dossierSubject: 'SDF ’27 - Institutional Partnership Dossier Inquiry',
@@ -288,6 +280,8 @@
       dossier: {
         drawerLabel: 'Official Delegation Dossier',
         closeLabel: 'Close Dossier',
+        minimizeLabel: 'Minimise',
+        expandLabel: 'Expand',
         capitalLabel: 'Capital',
         nexusTitle: 'Sarajevo Diplomatic Nexus',
         committeesTitle: 'Ministerial Committee Mandates',
@@ -296,33 +290,32 @@
         tabHumanitarian: 'Humanitarian & Health',
         statusTitle: 'Delegation Roster Status',
         aprilNote: 'Official delegate names and ministerial assignments will be sealed and published in April 2027 following the March 2027 accreditation review.',
-        applyTrackCta: 'Proceed to Accreditation'
+        applyTrackCta: 'Go to Applications'
       },
       footer: {
         motto: '“From Sarajevo to a More Peaceful World”',
         venue: 'International University of Sarajevo (IUS) · 3–6 May 2027',
         organisersLine: 'Co-organised by IUS Law Club & Genç Diplomasi Derneği (GDD)',
         rights: '© 2027 Sarajevo Diplomacy Forum. Academic independence and diplomatic protocol preserved.',
-        replayIntro: 'Replay Intro',
-        backToStage: 'Back to Summit Stage'
+        replayIntro: 'Replay Intro'
       }
     },
 
     bs: {
       metaTitle: 'Sarajevski diplomatski forum ’27 - Od Sarajeva ka mirnijem svijetu',
       nav: {
-        indexBtn: 'Protokolarni indeks',
+        indexBtn: 'Meni',
         introBtn: 'Uvod',
         applyBtn: 'Prijava',
+        homeBtn: 'Početna',
         closeBtn: 'Zatvori',
-        chaptersLabel: 'Poglavlja samita',
+        chaptersLabel: 'Stranice',
         delegationsLabel: 'Delegacije učesnice',
-        organisersLabel: 'Pravni klub IUS-a × Udruženje za mladu diplomatiju (GDD)',
-        chapterStage: 'Samitska dvorana',
-        chapterManifesto: 'Diplomatska arhitektura',
-        chapterChronicle: 'Četverodnevna hronika',
-        chapterApply: 'Akreditacijski portal',
-        chapterPartners: 'Institucionalni partneri'
+        about: 'O forumu',
+        program: 'Program',
+        delegations: 'Delegacije',
+        organizers: 'Organizatori',
+        partnership: 'Partnerstvo'
       },
       intro: {
         crestLabel: 'Sarajevski diplomatski forum ’27',
@@ -337,7 +330,8 @@
         title: 'Sarajevski diplomatski forum\u00A0’27',
         motto: '„Od Sarajeva ka mirnijem svijetu“',
         inspectBtn: 'Dosje',
-        applyBtn: 'Zatraži akreditaciju',
+        summary: 'Četverodnevni forum humanitarne diplomatije i ministarska simulacija za studente i mlade profesionalce.',
+        applyBtn: 'Prijavi se na forum',
         exploreDelegationsBtn: 'Istraži delegacije',
         dragHint: 'Povuci · Pomjeri · Strelice',
         stageBadge: 'Ministarska samitska dvorana',
@@ -351,23 +345,45 @@
         closeBtn: 'Povratak u dvoranu',
         dragHint: 'Povuci · Pomjeri · Strelice'
       },
-      manifesto: {
-        heading: 'Humanitarna diplomatija ukorijenjena u Sarajevu',
-        lead: 'Oblikovan na raskršću evropskog pravnog pamćenja i savremene krizne diplomatije, Sarajevski diplomatski forum ’27 okuplja mlade pravnike, diplomate, akademike i stručnjake na Međunarodnom univerzitetu u Sarajevu od 3–6. maja 2027.',
-        body: 'U zajedničkoj organizaciji Pravnog kluba IUS-a i Udruženja za mladu diplomatiju (GDD), forum spaja javne rasprave o odgovornosti sa zatvorenim ministarskim pregovorima. Svaka tematska soba i svaki komitet neposredno oblikuju Sarajevsku omladinsku deklaraciju 2027.',
-        pillarOpenTag: 'Javni program',
-        pillarOpenTitle: 'Otvoreni paneli i Peaceable Words sobe',
-        pillarOpenDesc: 'Uvodna obraćanja i tematski paneli o Srebrenici, Gazi i budućnosti ratovanja te zaboravljenim humanitarnim krizama Azije, uz specijalizirane dijaloške sobe za medije, medicinu i zdravlje, pravo i ekonomiju.',
-        pillarSimTag: 'Pregovarački program',
-        pillarSimTitle: 'Zatvorena Simulacija ministarskog vijeća',
-        pillarSimDesc: 'Akreditirane nacionalne delegacije pregovaraju konkretne prijedloge politika u komitetima za vanjske poslove, pravdu i odbranu te humanitarnu pomoć, zdravlje i razvoj uoči Samita šefova država i vlada.',
-        milestoneTag: 'Protokolarni rok',
-        milestoneTitle: 'Zvanična lista delegacija - april 2027.',
-        milestoneDesc: 'Akreditacije se otvaraju u martu 2027. Raspored nacionalnih delegacija i sastavi ministarskih komiteta zvanično se zaključuju i objavljuju u aprilu 2027. uoči zasjedanja u Sarajevu.'
+      about: {
+        heading: 'Šta je forum?',
+        lead: 'SDF ’27 okuplja mlade pravnike, diplomate i istraživače u Sarajevu da četiri dana rade na današnjim humanitarnim krizama.',
+        openTitle: 'Otvorene sesije',
+        openDesc: 'Paneli o Srebrenici, Gazi i zaboravljenim krizama, a zatim radne sobe o medijima, zdravstvu, pravu i ekonomiji.',
+        simTitle: 'Ministarska simulacija',
+        simDesc: 'Delegacije država pregovaraju u tri komiteta i postižu dogovor na završnom samitu.',
+        outcomeTitle: 'Rezultat',
+        outcomeDesc: 'Oba dijela vode ka jednom zajedničkom tekstu: Sarajevskoj omladinskoj deklaraciji 2027.'
+      },
+      program: {
+        heading: 'Program',
+        lead: 'Četiri dana, od otvorenih panela do usvajanja zajedničke deklaracije.',
+        note: 'Satnica, sale i govornici bit će dodani čim budu potvrđeni.',
+        homeHeading: 'Četiri dana u Sarajevu',
+        homeLink: 'Pogledaj cijeli program'
+      },
+      organizers: {
+        heading: 'Organizatori',
+        lead: 'Institucije i timovi koji pripremaju forum.',
+        institutions: 'Institucije',
+        teams: 'Timovi',
+        teamsNote: 'Članovi timova bit će uskoro objavljeni.',
+        namePlaceholder: 'Ime i prezime',
+        rolePlaceholder: 'Uloga',
+        homeHeading: 'Ko stoji iza foruma?',
+        homeLink: 'Upoznaj organizatore',
+        host: 'Univerzitet domaćin'
+      },
+      partnership: {
+        heading: 'Partnerstvo',
+        lead: 'Tri načina na koja institucije mogu podržati forum.'
+      },
+      closing: {
+        heading: 'Prijave se otvaraju u martu 2027.',
+        lead: 'Pogledajte kako možete učestvovati kao delegat ili posmatrač.',
+        cta: 'Pogledaj opcije prijave'
       },
       chronicle: {
-        heading: 'Četverodnevna hronika foruma',
-        subtitle: 'Postepeni diplomatski tok od javnih rasprava o humanitarnim krizama do zatvorenog pisanja rezolucija i usvajanja Sarajevske omladinske deklaracije 2027.',
         days: [
           {
             id: 'day1',
@@ -406,7 +422,7 @@
           {
             id: 'day2',
             dateLabel: '4. maj 2027.',
-            title: 'PEACEABLE WORDS - Četiri svijeta, jedan dijalog',
+            title: 'Peaceable Words: Četiri svijeta, jedan dijalog',
             formatTag: 'Specijalizirane sobe i brifing',
             summary: 'Praktičari i mladi učesnici sarađuju u tematskim sobama za medije, zdravstvo, pravo i ekonomiju, nakon čega započinje Simulacija ministarskog vijeća.',
             sessions: [
@@ -526,7 +542,8 @@
           scope: 'Svečano otvaranje, svi tematski paneli, Peaceable Words specijalizirane sobe, humanitarna izložba, kulturni prijem i prisustvo završnom samitu.',
           actionLabel: 'Prijava za posmatrača'
         },
-        dispatchTitle: 'Predregistracija za akreditaciju',
+        formTitle: 'Obrazac za prijavu',
+        backToOptions: 'Opcije prijave',
         dispatchSubtitle: 'Dostavite osnovne podatke kako biste primili zvanični prijavni dosje u martu 2027. i protokolarne obavijesti Sekretarijata.',
         trackLabel: 'Akreditacijska linija',
         nameLabel: 'Ime i prezime',
@@ -535,50 +552,18 @@
         motivationLabel: 'Diplomatski fokus i kratka izjava interesa',
         submitLabel: 'Pošalji prijavu',
         successTitle: 'Predregistracija zabilježena',
-        successBody: 'Vaš interes za akreditaciju lokalno je evidentiran i pripremljen za Sekretarijat SDF ’27. Zvanična obavještenja slijede nakon otvaranja prijava u martu 2027. i zaključenja lista u aprilu 2027.',
-        closeLabel: 'Zatvori obrazac'
+        successBody: 'Vaš interes za akreditaciju lokalno je evidentiran i pripremljen za Sekretarijat SDF ’27. Zvanična obavještenja slijede nakon otvaranja prijava u martu 2027. i zaključenja lista u aprilu 2027.'
       },
       partners: {
-        heading: 'Institucionalni suorganizatori i partneri',
-        subtitle: 'Zasnovano na akademskoj nezavisnosti i dosljednom humanitarnom dijalogu. Potvrde partnerstava objavljuju se isključivo nakon pisanog sporazuma.',
-        coOrganisersTitle: 'Institucije suorganizatori',
         orgs: [
-          {
-            id: 'ius-law',
-            name: 'Pravni klub IUS-a',
-            role: 'Suorganizator · Akademski i pravni protokol',
-            desc: 'Studentsko pravno udruženje pri Međunarodnom univerzitetu u Sarajevu koje razvija studije međunarodnog prava, simulacije suđenja i javni pravni dijalog u Bosni i Hercegovini.',
-            location: 'Sarajevo, Bosna i Hercegovina'
-          },
-          {
-            id: 'gdd',
-            name: 'Udruženje za mladu diplomatiju (GDD)',
-            role: 'Suorganizator · Mreža mlade diplomatije',
-            desc: 'Genç Diplomasi Derneği okuplja mlade stručnjake za vanjsku politiku, autore diplomatskih simulacija i istraživače posvećene konstruktivnom multilateralizmu.',
-            location: 'Turska · Međunarodna mreža'
-          }
+          { name: 'Pravni klub IUS-a', role: 'Suorganizator · Sarajevo', desc: 'Studentsko pravno udruženje Međunarodnog univerziteta u Sarajevu. Bavi se međunarodnim pravom, simulacijama suđenja i javnim pravnim raspravama.' },
+          { name: 'Udruženje za mladu diplomatiju (GDD)', role: 'Suorganizator · Turska', desc: 'Udruženje koje okuplja mlade istraživače vanjske politike i organizatore diplomatskih simulacija.' }
         ],
-        hostTitle: 'Zvanična institucija domaćin',
-        hostName: 'Međunarodni univerzitet u Sarajevu (IUS)',
-        hostRole: 'Akademski domaćin i mjesto održavanja',
-        hostDesc: 'Smješten na Ilidži u Sarajevu, Međunarodni univerzitet u Sarajevu ugošćuje sve plenarne panele, Peaceable Words sobe i zasjedanja Simulacije ministarskog vijeća od 3–6. maja 2027.',
-        tiersTitle: 'Arhitektura strateških partnerstava',
+        host: { name: 'Međunarodni univerzitet u Sarajevu (IUS)', role: 'Univerzitet domaćin · Ilidža, Sarajevo', desc: 'Svi paneli, radne sobe i sesije simulacije održavaju se ovdje od 3. do 6. maja 2027.' },
         tiers: [
-          {
-            tier: 'Nivo I · Pokroviteljstvo',
-            title: 'Strateški pokrovitelj',
-            desc: 'Najviši oblik institucionalnog pokroviteljstva koji podržava plenarno zasjedanje, dolazak međunarodnih govornika i objavu Sarajevske omladinske deklaracije 2027.'
-          },
-          {
-            tier: 'Nivo II · Saradnja',
-            title: 'Institucionalni partner',
-            desc: 'Diplomatske misije, instituti i strukovne komore koje učestvuju u oblikovanju tematskih panela, Peaceable Words soba i ministarskih brifinga.'
-          },
-          {
-            tier: 'Nivo III · Podrška',
-            title: 'Akademski i kulturni podržavalac',
-            desc: 'Univerziteti, humanitarne fondacije i kulturne ustanove koje podupiru stipendije za delegate, dokumentarne izložbe i prijeme javne diplomatije.'
-          }
+          { title: 'Strateški partner', desc: 'Podržava forum u cjelini: glavne sesije, dolazak govornika i objavu deklaracije.' },
+          { title: 'Institucionalni partner', desc: 'Doprinosi sadržaju panela, radnih soba i pripremnih materijala. Za diplomatske misije, institute i pravne institucije.' },
+          { title: 'Akademski i kulturni podržavalac', desc: 'Podržava stipendije za delegate, izložbu fotografija i prijem. Za univerzitete, fondacije i kulturne ustanove.' }
         ],
         dossierCta: 'Zatraži partnerski dosje',
         dossierSubject: 'SDF ’27 - Upit za institucionalni partnerski dosje',
@@ -587,6 +572,8 @@
       dossier: {
         drawerLabel: 'Zvanični dosje delegacije',
         closeLabel: 'Zatvori dosje',
+        minimizeLabel: 'Smanji',
+        expandLabel: 'Proširi',
         capitalLabel: 'Glavni grad',
         nexusTitle: 'Sarajevska diplomatska poveznica',
         committeesTitle: 'Mandati ministarskih komiteta',
@@ -595,33 +582,32 @@
         tabHumanitarian: 'Humanitarna i zdravlje',
         statusTitle: 'Status liste delegacije',
         aprilNote: 'Zvanična imena delegata i ministarska zaduženja bit će zaključena i objavljena u aprilu 2027. nakon akreditacijske evaluacije u martu 2027.',
-        applyTrackCta: 'Nastavi ka akreditaciji'
+        applyTrackCta: 'Idi na prijave'
       },
       footer: {
         motto: '„Od Sarajeva ka mirnijem svijetu“',
         venue: 'Međunarodni univerzitet u Sarajevu (IUS) · 3–6. maj 2027.',
         organisersLine: 'Suorganizatori: Pravni klub IUS-a i Udruženje za mladu diplomatiju (GDD)',
         rights: '© 2027 Sarajevski diplomatski forum. Akademska nezavisnost i diplomatski protokol u potpunosti su zaštićeni.',
-        replayIntro: 'Ponovi uvod',
-        backToStage: 'Nazad na dvoranu'
+        replayIntro: 'Ponovi uvod'
       }
     },
 
     tr: {
       metaTitle: 'Sarajevo Diplomacy Forum ’27 - Saraybosna’dan Daha Barışçıl Bir Dünyaya',
       nav: {
-        indexBtn: 'Protokol Fihristi',
+        indexBtn: 'Menü',
         introBtn: 'Giriş',
         applyBtn: 'Başvuru',
+        homeBtn: 'Ana Sayfa',
         closeBtn: 'Kapat',
-        chaptersLabel: 'Zirve Bölümleri',
+        chaptersLabel: 'Sayfalar',
         delegationsLabel: 'Katılımcı Delegasyonlar',
-        organisersLabel: 'IUS Hukuk Kulübü × Genç Diplomasi Derneği (GDD)',
-        chapterStage: 'Zirve Salonu',
-        chapterManifesto: 'Diplomatik Mimari',
-        chapterChronicle: 'Dört Günlük Kronik',
-        chapterApply: 'Akreditasyon Portalı',
-        chapterPartners: 'Kurumsal Ortaklar'
+        about: 'Hakkında',
+        program: 'Program',
+        delegations: 'Delegasyonlar',
+        organizers: 'Organizatörler',
+        partnership: 'Ortaklık'
       },
       intro: {
         crestLabel: 'Sarajevo Diplomacy Forum ’27',
@@ -636,7 +622,8 @@
         title: 'Sarajevo Diplomacy Forum\u00A0’27',
         motto: '“Saraybosna’dan Daha Barışçıl Bir Dünyaya”',
         inspectBtn: 'Dosya',
-        applyBtn: 'Akreditasyon Başvurusu',
+        summary: 'Öğrenciler ve genç profesyoneller için dört günlük insani diplomasi forumu ve bakanlar simülasyonu.',
+        applyBtn: 'Foruma Başvur',
         exploreDelegationsBtn: 'Delegasyonları Keşfet',
         dragHint: 'Sürükle · Kaydır · Ok Tuşları',
         stageBadge: 'Bakanlar Zirvesi Sahnesi',
@@ -650,23 +637,45 @@
         closeBtn: 'Salona Dön',
         dragHint: 'Sürükle · Kaydır · Ok Tuşları'
       },
-      manifesto: {
-        heading: 'Saraybosna’da Kök Salan İnsani Diplomasi',
-        lead: 'Avrupa hukuk hafızası ile çağdaş kriz diplomasisinin kesişiminde kurgulanan Sarajevo Diplomacy Forum ’27, genç hukukçuları, diplomatları, akademisyenleri ve saha uzmanlarını 3–6 Mayıs 2027 tarihlerinde Uluslararası Saraybosna Üniversitesi’nde buluşturur.',
-        body: 'IUS Hukuk Kulübü ve Genç Diplomasi Derneği (GDD) eş-düzenleyiciliğinde yürütülen forum, kamuya açık hesap verebilirlik oturumlarını kapalı bakanlar müzakereleriyle birleştirir. Her ihtisas odası ve her komite, Saraybosna Gençlik Deklarasyonu 2027 metnini doğrudan besler.',
-        pillarOpenTag: 'Açık Oturumlar',
-        pillarOpenTitle: 'Tematik Paneller ve Peaceable Words Odaları',
-        pillarOpenDesc: 'Srebrenitsa, Gazze ve savaşın geleceği ile Asya’nın unutulmuş insani krizlerini ele alan ana paneller; ardından Basın, Tıp ve Sağlık, Hukuk ile İktisat ekseninde yürütülen ihtisas odaları.',
-        pillarSimTag: 'Müzakere Hattı',
-        pillarSimTitle: 'Kapalı Oturum Bakanlar Konseyi Simülasyonu',
-        pillarSimDesc: 'Akredite ulusal delegasyonlar; Dışişleri, Adalet ve Savunma ile İnsani Yardım, Sağlık ve Kalkınma komitelerinde bağlayıcı politika metinleri kaleme alarak Devlet ve Hükûmet Başkanları Zirvesi’nde uzlaşıya varır.',
-        milestoneTag: 'Protokol Takvimi',
-        milestoneTitle: 'Nisan 2027 Resmî Delegasyon İlanı',
-        milestoneDesc: 'Akreditasyon başvuruları Mart 2027 itibarıyla açılır. Ulusal delegasyon dağılımları ve bakanlık komite kadroları, Saraybosna buluşması öncesinde Nisan 2027’de kesinleştirilerek ilan edilir.'
+      about: {
+        heading: 'Forum nedir?',
+        lead: 'SDF ’27, genç hukukçuları, diplomatları ve araştırmacıları dört gün boyunca Saraybosna’da buluşturur ve günümüzün insani krizleri üzerine birlikte çalıştırır.',
+        openTitle: 'Açık oturumlar',
+        openDesc: 'Srebrenitsa, Gazze ve unutulmuş krizler üzerine paneller; ardından basın, sağlık, hukuk ve ekonomi odaları.',
+        simTitle: 'Bakanlar simülasyonu',
+        simDesc: 'Ülke delegasyonları üç komitede müzakere eder ve kapanış zirvesinde uzlaşmaya varır.',
+        outcomeTitle: 'Ortaya çıkan sonuç',
+        outcomeDesc: 'İki bölüm de tek bir ortak metni besler: Saraybosna Gençlik Deklarasyonu 2027.'
+      },
+      program: {
+        heading: 'Program',
+        lead: 'Açık panellerden ortak deklarasyonun kabulüne uzanan dört gün.',
+        note: 'Saatler, salonlar ve konuşmacılar kesinleştikçe eklenecek.',
+        homeHeading: 'Saraybosna’da dört gün',
+        homeLink: 'Programın tamamı'
+      },
+      organizers: {
+        heading: 'Organizatörler',
+        lead: 'Forumu hazırlayan kurumlar ve ekipler.',
+        institutions: 'Kurumlar',
+        teams: 'Ekipler',
+        teamsNote: 'Ekip üyeleri yakında açıklanacak.',
+        namePlaceholder: 'Ad Soyad',
+        rolePlaceholder: 'Görev',
+        homeHeading: 'Forumu kim düzenliyor?',
+        homeLink: 'Organizatörleri tanıyın',
+        host: 'Ev sahibi üniversite'
+      },
+      partnership: {
+        heading: 'Ortaklık',
+        lead: 'Kurumlar forumu üç şekilde destekleyebilir.'
+      },
+      closing: {
+        heading: 'Başvurular Mart 2027’de açılıyor',
+        lead: 'Temsilci ya da katılımcı olarak nasıl yer alabileceğinizi görün.',
+        cta: 'Başvuru seçeneklerini gör'
       },
       chronicle: {
-        heading: 'Dört Günlük Zirve Kroniği',
-        subtitle: 'Açık insani müzakerelerden kapalı karar taslağı yazımına ve Saraybosna Gençlik Deklarasyonu 2027’nin kabulüne uzanan yükselen diplomatik takvim.',
         days: [
           {
             id: 'day1',
@@ -705,7 +714,7 @@
           {
             id: 'day2',
             dateLabel: '4 Mayıs 2027',
-            title: 'PEACEABLE WORDS - Dört Dünya, Tek Diyalog',
+            title: 'Peaceable Words: Dört Dünya, Tek Diyalog',
             formatTag: 'İhtisas Odaları ve Brifing',
             summary: 'Saha uzmanları ile genç katılımcılar basın, sağlık, hukuk ve iktisat odalarında somut çözüm önerileri üretir; ardından Bakanlar Konseyi Simülasyonu resmen başlar.',
             sessions: [
@@ -825,7 +834,8 @@
           scope: 'Açılış protokolü, tüm tematik paneller, Peaceable Words İhtisas Odaları, insani sergi, kültürel resepsiyon ve Kapanış Zirvesi’ne katılım.',
           actionLabel: 'Katılımcı Başvurusu'
         },
-        dispatchTitle: 'Akreditasyon Ön Kayıt Bildirimi',
+        formTitle: 'Başvuru Formu',
+        backToOptions: 'Başvuru seçenekleri',
         dispatchSubtitle: 'Mart 2027 resmî başvuru dosyasını ve Sekretarya duyurularını almak üzere temel bilgilerinizi iletiniz.',
         trackLabel: 'Akreditasyon Hattı',
         nameLabel: 'Ad Soyad',
@@ -834,50 +844,18 @@
         motivationLabel: 'Diplomatik İlgi Alanı ve Kısa Niyet Beyanı',
         submitLabel: 'Başvuruyu İlet',
         successTitle: 'Ön Kaydınız Alındı',
-        successBody: 'Akreditasyon talebiniz yerel olarak kaydedildi ve SDF ’27 Sekretaryası formatında hazırlandı. Resmî değerlendirme duyuruları Mart 2027 açılışı ve Nisan 2027 liste ilanı takvimince paylaşılacaktır.',
-        closeLabel: 'Bildirimi Kapat'
+        successBody: 'Akreditasyon talebiniz yerel olarak kaydedildi ve SDF ’27 Sekretaryası formatında hazırlandı. Resmî değerlendirme duyuruları Mart 2027 açılışı ve Nisan 2027 liste ilanı takvimince paylaşılacaktır.'
       },
       partners: {
-        heading: 'Kurumsal Eş-Düzenleyiciler ve Ortaklar',
-        subtitle: 'Akademik bağımsızlık ve ilkeli insani diyalog esasına dayanır. Ortak kurum duyuruları yalnızca yazılı mutabakat sonrasında yayımlanır.',
-        coOrganisersTitle: 'Eş-Düzenleyici Kurumlar',
         orgs: [
-          {
-            id: 'ius-law',
-            name: 'IUS Hukuk Kulübü',
-            role: 'Eş-Düzenleyici · Akademik ve Hukuki Protokol',
-            desc: 'Uluslararası Saraybosna Üniversitesi bünyesinde uluslararası hukuk çalışmaları, kurgusal duruşma etkinlikleri ve hukuk diplomasisi faaliyetleri yürüten öğrenci topluluğu.',
-            location: 'Saraybosna, Bosna-Hersek'
-          },
-          {
-            id: 'gdd',
-            name: 'Genç Diplomasi Derneği (GDD)',
-            role: 'Eş-Düzenleyici · Genç Diplomasi Ağı',
-            desc: 'Genç dış politika araştırmacılarını, simülasyon yürütücülerini ve uluslararası akademisyenleri yapıcı çok taraflı diplomasi zemininde bir araya getiren dernek.',
-            location: 'Türkiye · Uluslararası Ağ'
-          }
+          { name: 'IUS Hukuk Kulübü', role: 'Eş düzenleyici · Saraybosna', desc: 'Uluslararası Saraybosna Üniversitesi’nin öğrenci hukuk topluluğu. Uluslararası hukuk, kurgusal duruşmalar ve hukuk tartışmaları üzerine çalışır.' },
+          { name: 'Genç Diplomasi Derneği (GDD)', role: 'Eş düzenleyici · Türkiye', desc: 'Genç dış politika araştırmacılarını ve simülasyon düzenleyicilerini bir araya getiren dernek.' }
         ],
-        hostTitle: 'Resmî Ev Sahibi Kurum',
-        hostName: 'Uluslararası Saraybosna Üniversitesi (IUS)',
-        hostRole: 'Zirve Mekânı ve Akademik Ev Sahibi',
-        hostDesc: 'Saraybosna Ilidža yerleşkesinde yer alan Uluslararası Saraybosna Üniversitesi, 3–6 Mayıs 2027 tarihlerinde tüm genel panellere, Peaceable Words odalarına ve Bakanlar Konseyi Simülasyonu’na ev sahipliği yapar.',
-        tiersTitle: 'Stratejik Ortaklık Mimarisi',
+        host: { name: 'Uluslararası Saraybosna Üniversitesi (IUS)', role: 'Ev sahibi üniversite · Ilidža, Saraybosna', desc: 'Bütün paneller, çalışma odaları ve simülasyon oturumları 3–6 Mayıs 2027’de burada yapılır.' },
         tiers: [
-          {
-            tier: 'Kademe I · Himaye',
-            title: 'Stratejik Hami',
-            desc: 'Genel zirve organizasyonunu, uluslararası konuşmacı katılımını ve Saraybosna Gençlik Deklarasyonu 2027 yayım sürecini destekleyen üst düzey kurumsal himaye.'
-          },
-          {
-            tier: 'Kademe II · İş Birliği',
-            title: 'Kurumsal Ortak',
-            desc: 'Tematik panellerin, Peaceable Words ihtisas odalarının ve bakanlık brifing dosyalarının içeriğine katkı sunan diplomatik misyonlar, düşünce kuruluşları ve hukuk kurumları.'
-          },
-          {
-            tier: 'Kademe III · Destek',
-            title: 'Akademik ve Kültürel Destekçi',
-            desc: 'Temsilci burslarını, belgesel fotoğraf sergisini ve kamu diplomasisi resepsiyonlarını destekleyen üniversiteler, insani vakıflar ve kültür kurumları.'
-          }
+          { title: 'Stratejik Ortak', desc: 'Forumun bütününü destekler: ana oturumlar, konuşmacıların yolculuğu ve deklarasyonun yayımlanması.' },
+          { title: 'Kurumsal Ortak', desc: 'Panellerin, çalışma odalarının ve hazırlık dosyalarının içeriğine katkı verir. Diplomatik misyonlar, düşünce kuruluşları ve hukuk kurumları için.' },
+          { title: 'Akademik ve Kültürel Destekçi', desc: 'Temsilci burslarını, fotoğraf sergisini ve resepsiyonu destekler. Üniversiteler, vakıflar ve kültür kurumları için.' }
         ],
         dossierCta: 'Ortaklık Dosyası Talep Et',
         dossierSubject: 'SDF ’27 - Kurumsal Ortaklık Dosyası Talebi',
@@ -886,6 +864,8 @@
       dossier: {
         drawerLabel: 'Resmî Delegasyon Dosyası',
         closeLabel: 'Dosyayı Kapat',
+        minimizeLabel: 'Küçült',
+        expandLabel: 'Genişlet',
         capitalLabel: 'Başkent',
         nexusTitle: 'Saraybosna Diplomatik Bağlamı',
         committeesTitle: 'Bakanlık Komitesi Görev Alanları',
@@ -894,15 +874,14 @@
         tabHumanitarian: 'İnsani Yardım ve Sağlık',
         statusTitle: 'Delegasyon Kadro Durumu',
         aprilNote: 'Resmî temsilci isimleri ve bakanlık görevlendirmeleri, Mart 2027 değerlendirme sürecinin ardından Nisan 2027’de kesinleştirilerek yayımlanacaktır.',
-        applyTrackCta: 'Akreditasyona Geç'
+        applyTrackCta: 'Başvuruya Geç'
       },
       footer: {
         motto: '“Saraybosna’dan Daha Barışçıl Bir Dünyaya”',
         venue: 'Uluslararası Saraybosna Üniversitesi (IUS) · 3–6 Mayıs 2027',
         organisersLine: 'IUS Hukuk Kulübü ve Genç Diplomasi Derneği (GDD) eş-düzenleyiciliğinde',
         rights: '© 2027 Sarajevo Diplomacy Forum. Akademik bağımsızlık ve diplomatik protokol esas alınır.',
-        replayIntro: 'Girişi Tekrarla',
-        backToStage: 'Zirve Sahnesine Dön'
+        replayIntro: 'Girişi Tekrarla'
       }
     }
   };
