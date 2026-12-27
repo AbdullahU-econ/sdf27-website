@@ -118,13 +118,14 @@
     </div>
   </section>
 
-  <!-- Tactile Left-Edge Curtain Pull-Tab (Drag-to-Pull or Single-Click) -->
+  <!-- Slim Vertical Protocol Bookmark (Drag-to-Pull Curtain or Single-Click) -->
   <button type="button" id="chamberPullTab" class="chamber-pull-tab" aria-expanded="false" aria-controls="delegationChamber">
+    <span class="chamber-pull-rule" aria-hidden="true"></span>
     <span class="chamber-pull-text">
       <span class="chamber-pull-label" data-i18n="chamber.pullLabel">Delegations</span>
     </span>
     <span class="chamber-pull-chevron" aria-hidden="true">
-      <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.85">
+      <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.85">
         <path d="M6 3.5L10.5 8L6 12.5" stroke-linecap="round" stroke-linejoin="round"></path>
       </svg>
     </span>
@@ -248,20 +249,22 @@
   </main>
 
   <!-- ========================================================================
-       DEDICATED FULL-SCREEN 3D FLAG & DELEGATION CHAMBER (#delegationChamber)
+       DEDICATED FULL-SCREEN BLUE-HOUR UN FLAG AVENUE CHAMBER (#delegationChamber)
        ======================================================================== -->
   <div id="chamberBackdrop" class="chamber-backdrop" aria-hidden="true"></div>
-  <section id="delegationChamber" class="delegation-chamber" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="chamberTitle">
-    <!-- Bespoke Dark UN Midnight-Slate Architectural Rotunda Backdrop -->
-    <div class="chamber-rotunda-bg" aria-hidden="true"></div>
-
-    <!-- Full-Bleed 3D Monumental Flag Ring Stage -->
-    <div class="chamber-stage-area">
-      <canvas id="plazaCanvas" class="plaza-canvas" aria-hidden="true"></canvas>
-      <div id="flagRingViewport" class="flag-ring-viewport" aria-label="Ceremonial Flag Ring"></div>
+  <section id="delegationChamber" class="delegation-chamber" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Delegation Flag Avenue">
+    <!-- Real UN Headquarters New York Blue-Hour Backdrop with Subtle Optical Parallax -->
+    <div class="chamber-photo-wrap" aria-hidden="true">
+      <div id="chamberPhotoLayer" class="chamber-photo-layer"></div>
     </div>
 
-    <!-- Top Chamber Bar: Brand + Title + Orbit Controls + Return to Hall -->
+    <!-- Full-Bleed 3D Diagonal Flag Avenue & Wet Granite Promenade Stage -->
+    <div class="chamber-stage-area">
+      <canvas id="plazaCanvas" class="plaza-canvas" aria-hidden="true"></canvas>
+      <div id="flagRingViewport" class="flag-ring-viewport" aria-label="Delegation Flag Avenue"></div>
+    </div>
+
+    <!-- Quiet Frameless Top Bar (Zero Duplicate Country Pill) -->
     <header class="chamber-topbar">
       <div class="chamber-topbar-left">
         <div class="capsule-brand">
@@ -271,99 +274,107 @@
             <span class="capsule-brand-sub">DIPLOMACY FORUM <em>’27</em></span>
           </span>
         </div>
-        <span class="chamber-topbar-divider" aria-hidden="true"></span>
-        <h2 id="chamberTitle" class="chamber-topbar-title" data-i18n="chamber.title">Delegation Flag Chamber</h2>
       </div>
 
-      <div class="chamber-orbit-bar">
-        <button type="button" id="heroPrevBtn" class="podium-step-btn" data-i18n-aria="hero.prevLabel" aria-label="Previous Delegation">
-          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-            <path d="M10 3.5L5.5 8L10 12.5" stroke-linecap="round" stroke-linejoin="round"></path>
-          </svg>
-        </button>
-
-        <div class="podium-identity">
-          <div id="podiumFlagCrest" class="podium-flag-crest" aria-hidden="true"></div>
-          <span id="podiumIsoBadge" class="podium-iso-badge">BIH</span>
-          <span id="podiumCountryName" class="podium-country-name">Bosnia and Herzegovina</span>
-        </div>
-
-        <button type="button" id="heroNextBtn" class="podium-step-btn" data-i18n-aria="hero.nextLabel" aria-label="Next Delegation">
-          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-            <path d="M6 3.5L10.5 8L6 12.5" stroke-linecap="round" stroke-linejoin="round"></path>
-          </svg>
-        </button>
-      </div>
-
-      <button type="button" id="closeChamberBtn" class="btn-obsidian chamber-close-btn">
+      <button type="button" id="closeChamberBtn" class="chamber-close-btn">
+        <span aria-hidden="true">←</span>
         <span data-i18n="chamber.closeBtn">Return to Hall</span>
-        <span aria-hidden="true">✕</span>
       </button>
     </header>
 
-    <!-- Half-Screen Live Delegation Briefing Panel (Updates on Orbit, Minimisable) -->
-    <div class="chamber-dossier-dock">
-    <aside class="chamber-dossier-panel" aria-labelledby="drawerCountryName">
-      <header class="dossier-head">
-        <div id="drawerFlagFrame" class="drawer-flag-frame" aria-hidden="true"></div>
-        <div class="dossier-head-text">
-          <div id="drawerRoleTag" class="dossier-role">Host Nation · Western Balkans</div>
-          <h3 id="drawerCountryName" class="dossier-name">Bosnia and Herzegovina</h3>
+    <!-- Frameless Bottom Editorial Cinema Strip (Zero Card Boxes, Zero Drag-Hint Pills) -->
+    <div class="chamber-cinema-strip">
+      <div class="cinema-strip-inner">
+        <div class="cinema-identity">
+          <div id="podiumFlagCrest" class="cinema-flag-crest" aria-hidden="true"></div>
+          <div class="cinema-title-stack">
+            <span id="podiumRoleTag" class="cinema-role-line">Host Nation · Western Balkans</span>
+            <h2 id="podiumCountryName" class="cinema-country-name">Bosnia and Herzegovina</h2>
+          </div>
         </div>
-        <button type="button" id="toggleDossierCardBtn" class="dossier-collapse-btn" aria-expanded="true" aria-controls="dossierContent">
-          <span class="dossier-label-min" data-i18n="dossier.minimizeLabel">Minimise</span>
-          <span class="dossier-label-max" data-i18n="dossier.expandLabel">Expand</span>
-          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-            <path d="M4 10l4-4 4 4" stroke-linecap="round" stroke-linejoin="round"></path>
+
+        <span class="cinema-hairline" aria-hidden="true"></span>
+
+        <div class="cinema-actions">
+          <div class="cinema-step-group">
+            <button type="button" id="heroPrevBtn" class="cinema-step-btn" data-i18n-aria="hero.prevLabel" aria-label="Previous Delegation">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                <path d="M10 3.5L5.5 8L10 12.5" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+            </button>
+            <button type="button" id="heroNextBtn" class="cinema-step-btn" data-i18n-aria="hero.nextLabel" aria-label="Next Delegation">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                <path d="M6 3.5L10.5 8L6 12.5" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+            </button>
+          </div>
+
+          <button type="button" id="openDossierBtn" class="cinema-dossier-btn">
+            <span data-i18n="chamber.openDossierBtn">Open Dossier</span>
+            <span aria-hidden="true">→</span>
+          </button>
+        </div>
+      </div>
+
+      <a href="https://commons.wikimedia.org/wiki/File:United_Nations_Building_in_Sunset_Long_Shot.jpg" target="_blank" rel="noopener noreferrer" class="chamber-photo-credit" data-i18n="chamber.photoCredit">Photo: ZhaoFJx · CC BY-SA 4.0</a>
+    </div>
+
+    <!-- Sharp-Edged Right Slide-Over Editorial Protocol Folio (Opens on Demand) -->
+    <div id="chamberDossierBackdrop" class="chamber-folio-backdrop" aria-hidden="true"></div>
+    <aside id="chamberDossierFolio" class="chamber-dossier-folio" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="drawerCountryName">
+      <header class="folio-head">
+        <div id="drawerFlagFrame" class="folio-flag-frame" aria-hidden="true"></div>
+        <div class="folio-head-text">
+          <div class="folio-head-kicker">
+            <span id="drawerIsoCode" class="folio-iso">BIH</span>
+            <span id="drawerRoleTag" class="folio-role">Host Nation · Western Balkans</span>
+          </div>
+          <h3 id="drawerCountryName" class="folio-name">Bosnia and Herzegovina</h3>
+        </div>
+        <button type="button" id="closeDossierFolioBtn" class="folio-close-btn" data-i18n-aria="dossier.closeLabel" aria-label="Close Dossier">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <path d="M4 4l8 8M12 4l-8 8" stroke-linecap="round"></path>
           </svg>
         </button>
       </header>
 
-      <div id="dossierContent" class="dossier-content">
-        <div class="chamber-dossier-body">
-          <dl class="dossier-meta">
-            <div>
-              <dt data-i18n="dossier.capitalLabel">Capital</dt>
-              <dd id="drawerCapitalVal">Sarajevo</dd>
-            </div>
-            <div>
-              <dt data-i18n="dossier.statusTitle">Delegation Roster Status</dt>
-              <dd id="drawerStatusBadge">Accreditation Open</dd>
-            </div>
-          </dl>
+      <div id="dossierContent" class="folio-body">
+        <dl class="folio-meta">
+          <div>
+            <dt data-i18n="dossier.capitalLabel">Capital</dt>
+            <dd id="drawerCapitalVal">Sarajevo</dd>
+          </div>
+          <div>
+            <dt data-i18n="dossier.statusTitle">Delegation Roster Status</dt>
+            <dd id="drawerStatusBadge">Accreditation Open</dd>
+          </div>
+        </dl>
 
-          <section>
-            <h4 class="dossier-section-title" data-i18n="dossier.nexusTitle">Sarajevo Diplomatic Nexus</h4>
-            <p id="drawerNexusBody" class="dossier-nexus"></p>
-          </section>
+        <section class="folio-section">
+          <h4 class="folio-section-title" data-i18n="dossier.nexusTitle">Sarajevo Diplomatic Nexus</h4>
+          <p id="drawerNexusBody" class="folio-prose"></p>
+        </section>
 
-          <section>
-            <h4 class="dossier-section-title" data-i18n="dossier.committeesTitle">Ministerial Committee Mandates</h4>
-            <div class="committee-tabs" role="tablist" aria-label="Ministerial Committee Mandates">
-              <button type="button" class="committee-tab-btn" role="tab" data-committee-tab="foreign" aria-selected="true" data-i18n="dossier.tabForeign">Foreign Affairs</button>
-              <button type="button" class="committee-tab-btn" role="tab" data-committee-tab="justice" aria-selected="false" data-i18n="dossier.tabJustice">Justice &amp; Defence</button>
-              <button type="button" class="committee-tab-btn" role="tab" data-committee-tab="humanitarian" aria-selected="false" data-i18n="dossier.tabHumanitarian">Humanitarian &amp; Health</button>
-            </div>
-            <div id="drawerCommitteeBody" class="dossier-committee" role="tabpanel"></div>
-          </section>
+        <section class="folio-section">
+          <h4 class="folio-section-title" data-i18n="dossier.committeesTitle">Ministerial Committee Mandates</h4>
+          <div class="folio-committee-tabs" role="tablist" aria-label="Ministerial Committee Mandates">
+            <button type="button" class="folio-tab-btn" role="tab" data-committee-tab="foreign" aria-selected="true" data-i18n="dossier.tabForeign">Foreign Affairs</button>
+            <button type="button" class="folio-tab-btn" role="tab" data-committee-tab="justice" aria-selected="false" data-i18n="dossier.tabJustice">Justice &amp; Defence</button>
+            <button type="button" class="folio-tab-btn" role="tab" data-committee-tab="humanitarian" aria-selected="false" data-i18n="dossier.tabHumanitarian">Humanitarian &amp; Health</button>
+          </div>
+          <div id="drawerCommitteeBody" class="folio-prose folio-committee-body" role="tabpanel"></div>
+        </section>
 
-          <p id="drawerStatusDetail" class="dossier-status-detail"></p>
-        </div>
-
-        <div class="chamber-dossier-footer">
-          <a href="apply.html" id="dossierApplyCta" class="btn-gold" style="width:100%;">
-            <span data-i18n="dossier.applyTrackCta">Proceed to Accreditation</span>
-            <span aria-hidden="true">→</span>
-          </a>
-        </div>
+        <p id="drawerStatusDetail" class="folio-status-note"></p>
       </div>
-    </aside>
-    </div>
 
-    <!-- Bottom Orbit Hint -->
-    <div class="chamber-bottom-bar">
-      <span class="chamber-drag-hint font-mono-code" data-i18n="chamber.dragHint">Drag · Scroll · Arrow Keys</span>
-    </div>
+      <footer class="folio-footer">
+        <a href="apply.html" id="dossierApplyCta" class="folio-apply-btn">
+          <span data-i18n="dossier.applyTrackCta">Go to Applications</span>
+          <span aria-hidden="true">→</span>
+        </a>
+      </footer>
+    </aside>
   </section>
 
   <script>SDFShell.footer();</script>
