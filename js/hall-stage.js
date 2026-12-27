@@ -1,17 +1,14 @@
 /**
- * SDF '27 — Blue-Hour UN New York Diagonal Flag Avenue & 3D Analytical Cloth Engine
- * Mounts onto #plazaCanvas and #flagRingViewport inside #delegationChamber.
+ * SDF '27 — Monumental Indoor Diplomatic Summit Stage & 3D Analytical Pinhole Flag Engine
+ * Mounts onto #plazaCanvas and #flagRingViewport inside #heroStage (#hallBackdrop stays 100% static).
  *
- * Architecture guarantees:
+ * Preserves 100% of V1's 60+ FPS & file:/// safety architecture:
  * - Zero ES modules (classic IIFE exposing window.SDF3DCamera)
- * - Zero getImageData() / toDataURL() calls (100% file:/// SecurityError-free)
- * - Zero live CSS filter: blur() on hero DOM elements
- * - True ~28 deg straight diagonal Flag Avenue ("Bayraklar Caddesi") with wet honed
- *   dark-granite East River waterfront promenade & low architectural parapet
- * - Stationary flagpoles; camera dollies smoothly along boulevard while #chamberPhotoLayer
- *   glides with bounded +/-3.4% optical horizontal parallax
- * - Real 4-tier focal-distance optical bokeh on BOTH foreground (d < 0) and receding (d > 0)
- *   flags & poles + Blue-Hour 3400K upward architectural floodlighting in WebGL1
+ * - Zero getImageData() / toDataURL() calls anywhere (100% file:/// SecurityError-free)
+ * - Zero live CSS filter: blur() anywhere in hero
+ * - Focus by darkening, never blur: non-selected flags are dimmed in the shader, poles via 4 pre-baked tiers
+ * - Pre-computed Float32Array wave & trigonometry LUTs
+ * - Pure 'source-over' column slice blitting & zero idle DOM writes when camera is stationary
  */
 (function () {
   'use strict';
@@ -21,23 +18,16 @@
   var FALLBACK_COUNTRIES = [
     { index: 0, code: 'BIH', iso2: 'ba' },
     { index: 1, code: 'TUR', iso2: 'tr' },
-    { index: 2, code: 'PSE', iso2: 'ps' },
-    { index: 3, code: 'EGY', iso2: 'eg' },
-    { index: 4, code: 'SAU', iso2: 'sa' },
-    { index: 5, code: 'AZE', iso2: 'az' },
-    { index: 6, code: 'DEU', iso2: 'de' },
-    { index: 7, code: 'FRA', iso2: 'fr' },
-    { index: 8, code: 'GBR', iso2: 'gb' },
-    { index: 9, code: 'USA', iso2: 'us' },
-    { index: 10, code: 'ITA', iso2: 'it' },
-    { index: 11, code: 'ESP', iso2: 'es' },
-    { index: 12, code: 'GRC', iso2: 'gr' },
-    { index: 13, code: 'HUN', iso2: 'hu' },
-    { index: 14, code: 'HRV', iso2: 'hr' },
-    { index: 15, code: 'AUT', iso2: 'at' },
-    { index: 16, code: 'NLD', iso2: 'nl' },
-    { index: 17, code: 'POL', iso2: 'pl' },
-    { index: 18, code: 'BEL', iso2: 'be' }
+    { index: 2, code: 'DEU', iso2: 'de' },
+    { index: 3, code: 'FRA', iso2: 'fr' },
+    { index: 4, code: 'GBR', iso2: 'gb' },
+    { index: 5, code: 'ITA', iso2: 'it' },
+    { index: 6, code: 'HRV', iso2: 'hr' },
+    { index: 7, code: 'AUT', iso2: 'at' },
+    { index: 8, code: 'NLD', iso2: 'nl' },
+    { index: 9, code: 'ESP', iso2: 'es' },
+    { index: 10, code: 'POL', iso2: 'pl' },
+    { index: 11, code: 'BEL', iso2: 'be' }
   ];
 
   function getCountries() {
@@ -46,21 +36,12 @@
       : FALLBACK_COUNTRIES;
   }
 
-  // ==================== 3D DIAGONAL FLAG AVENUE GEOMETRY ====================
-  var S_pole = 4.25;         // Uniform 4.25m architectural spacing along boulevard
-  var AVE_ANGLE = 0.488;     // ~28.0 deg diagonal perspective receding right into depth
-  var UX = Math.cos(AVE_ANGLE);   // +0.8833 (right along boulevard)
-  var UZ = -Math.sin(AVE_ANGLE);  // -0.4689 (receding into depth)
-  var NX = -Math.sin(AVE_ANGLE);  // -0.4689 (perpendicular back toward East River)
-  var NZ = -Math.cos(AVE_ANGLE);  // -0.8833 (perpendicular back toward East River)
-
-  var H_pole = 10.20;        // Towering 10.2m outdoor 316L steel UN flagpole
-  var W_flag = 3.36;         // Protocol flag width (exact 3:2)
-  var H_flag = 2.24;         // Protocol flag height (4.55:1 ceremonial pole-to-flag ratio)
-  var PARAPET_BACK = 2.35;   // Parapet inner face 2.35m behind pole line (all poles on stone)
-  var PARAPET_DEPTH = 0.56;  // Parapet coping wall thickness
-  var PARAPET_H = 0.66;      // Low architectural granite riverfront parapet height
-  var RAIL_H = 0.94;         // Slim brushed-steel top safety rail height
+  // ==================== 3D WORLD GEOMETRY CONSTANTS ====================
+  var R = 11.20;             // Spacious 19-nation outdoor UN Flag Plaza ring radius
+  var R_plaza = 12.90;       // Round table radius
+  var H_pole = 9.40;         // Towering 9.4m outdoor structural UN flagpole height
+  var W_flag = 3.24;         // Protocol flag width (3:2, 88% inter-pole chord presence)
+  var H_flag = 2.16;         // Protocol flag height (3:2, 4.35:1 ceremonial pole-to-flag ratio)
 
   // ==================== RUNTIME STATE ====================
   var initialized = false;
@@ -86,27 +67,28 @@
   var dragLockedHorizontal = false;
   var activePointerId = null;
 
+  var heroVisible = true;
+  var heroIntersecting = true;
   var chamberOpen = false;
   var initialPrepaintDone = false;
 
-  // Intro sweep state (preserved for compatibility)
+  // Intro sweep state (unified 8.000s master clock via setIntroProgress, or standalone playIntroSweep)
   var introSweep = {
     active: false,
     external: false,
     startTime: 0,
     duration: 5000,
-    fromPos: 4.5,
+    fromPos: 4.5, // ~135 degrees sweep across GBR -> FRA -> DEU -> TUR -> BIH
     toPos: 0
   };
   var lastFrameMs = 0;
-  var prevPosForPhysics = NaN;
+  var prevCamAngleForPhysics = NaN;
 
   // DOM mounts
   var heroStageEl = null;
   var plazaCanvas = null;
   var plazaCtx = null;
   var viewportEl = null;
-  var photoLayerEl = null;
 
   // Flag & pole collections
   var poleRefs = [];
@@ -114,16 +96,54 @@
 
   // Dirty-tracking for zero idle DOM/canvas writes
   var plazaDirty = true;
-  var lastPlazaPos = NaN;
+  var lastPlazaAngle = NaN;
   var lastPlazaSw = 0;
   var lastPlazaSh = 0;
   var lastPlazaDpr = 0;
 
-  var lastLayoutPos = NaN;
+  var lastLayoutCamAngle = NaN;
   var lastLayoutSw = 0;
   var lastLayoutSh = 0;
 
-  // ==================== ANALYTICAL 3D DIAGONAL CAMERA ====================
+  // ==================== PRE-COMPUTED TRIGONOMETRY LUTS ====================
+  var SEG_72 = 72;
+  var SIN_72 = new Float32Array(SEG_72);
+  var COS_72 = new Float32Array(SEG_72);
+  for (var k72 = 0; k72 < SEG_72; k72++) {
+    var a72 = (k72 / SEG_72) * TWO_PI;
+    SIN_72[k72] = Math.sin(a72);
+    COS_72[k72] = Math.cos(a72);
+  }
+
+  var SEG_36 = 36;
+  var SIN_36 = new Float32Array(SEG_36);
+  var COS_36 = new Float32Array(SEG_36);
+  for (var k36 = 0; k36 < SEG_36; k36++) {
+    var a36 = (k36 / SEG_36) * TWO_PI;
+    SIN_36[k36] = Math.sin(a36);
+    COS_36[k36] = Math.cos(a36);
+  }
+
+
+  var SEG_12 = 12;
+  var SIN_12 = new Float32Array(SEG_12);
+  var COS_12 = new Float32Array(SEG_12);
+  for (var k12 = 0; k12 < SEG_12; k12++) {
+    var a12 = (k12 / SEG_12) * TWO_PI;
+    SIN_12[k12] = Math.sin(a12);
+    COS_12[k12] = Math.cos(a12);
+  }
+
+  var SEG_8 = 8;
+  var SIN_8 = new Float32Array(SEG_8);
+  var COS_8 = new Float32Array(SEG_8);
+  for (var k8 = 0; k8 < SEG_8; k8++) {
+    var a8 = (k8 / SEG_8) * TWO_PI;
+    SIN_8[k8] = Math.sin(a8);
+    COS_8[k8] = Math.cos(a8);
+  }
+
+  // ==================== ANALYTICAL 3D PINHOLE CAMERA ====================
   function getNormalizedIndex(val) {
     return ((val % total) + total) % total;
   }
@@ -132,131 +152,169 @@
     return currentPos * (TWO_PI / total);
   }
 
+  // Dossier panel footprint: 1 = panel open (ring centred in the free area on its left), 0 = minimised
+  var dossierDockEl = null;
+  var dossierShift = -1;
+  var dossierFreeW = 0;
+
+  function updateDossierShift(sw) {
+    if (!dossierDockEl) dossierDockEl = document.querySelector('.chamber-dossier-dock');
+    var open = !!(dossierDockEl && heroStageEl && sw >= 680 &&
+      !heroStageEl.classList.contains('is-dossier-collapsed'));
+    if (open) dossierFreeW = dossierDockEl.offsetLeft;
+    var target = open ? 1 : 0;
+    if (dossierShift === target) return;
+    if (dossierShift < 0 || prefersReducedMotion || Math.abs(target - dossierShift) < 0.002) {
+      dossierShift = target;
+    } else {
+      dossierShift += (target - dossierShift) * 0.12;
+    }
+    plazaDirty = true;
+  }
+
   function getCamParams(sw, sh) {
+    var p = getBaseCamParams(sw, sh);
+    if (dossierShift > 0) {
+      p.cx += (dossierFreeW * 0.46 - p.cx) * dossierShift;
+    }
+    return p;
+  }
+
+  function getBaseCamParams(sw, sh) {
     if (sw < 680) {
       return {
-        H_cam: 5.10,
-        pitch: 0.068,
-        f: Math.max(460, sw * 1.24),
-        cx: sw * 0.44,
-        cy: sh * 0.56,
-        rx0: -0.90,
-        rz0: -14.8
+        D_cam: 30.2,
+        H_cam: 6.95,
+        pitch: 0.145,
+        f: Math.max(410, sw * 1.04),
+        cx: sw * 0.50,
+        cy: sh * 0.365
       };
     }
     if (sw < 1180) {
       return {
-        H_cam: 5.05,
-        pitch: 0.072,
-        f: Math.min(860, Math.max(640, sw * 0.70)),
-        cx: sw * 0.43,
-        cy: sh * 0.565,
-        rx0: -0.95,
-        rz0: -18.2
+        D_cam: 28.8,
+        H_cam: 6.75,
+        pitch: 0.145,
+        f: Math.min(860, Math.max(690, sw * 0.78)),
+        cx: sw * 0.385,
+        cy: sh * 0.555
       };
     }
     return {
-      H_cam: 5.05,
-      pitch: 0.072,
-      f: Math.min(940, Math.max(700, sw * 0.66)),
-      cx: sw * 0.44,
-      cy: sh * 0.565,
-      rx0: -1.05,
-      rz0: -18.0
+      D_cam: 28.6,
+      H_cam: 6.75,
+      pitch: 0.145,
+      f: Math.min(890, sh * 0.99),
+      cx: sw * 0.45,
+      cy: sh * 0.56
     };
   }
 
-  // Project camera-relative coordinates (rx, wy, rz) through the calibrated pinhole camera
-  function projectCameraRel(rx, wy, rz, sw, sh, cam) {
-    var p = cam || getCamParams(sw, sh);
+  // ==================== PALAIS DES NATIONS PHOTO ↔ FLOOR HORIZON LOCK ====================
+  var backdropEl = null;
+
+  function syncChamberBackdrop(horizonY) {
+    if (!backdropEl) backdropEl = document.querySelector('.chamber-rotunda-bg');
+    if (!backdropEl) return;
+    backdropEl.style.backgroundSize = '';
+    backdropEl.style.backgroundPosition = '';
+    backdropEl.style.height = Math.max(200, Math.round(horizonY + 1)) + 'px';
+  }
+
+  function project(wx, wy, wz, sw, sh, camAngleOverride) {
+    var a = camAngleOverride !== undefined ? camAngleOverride : getCamAngle();
+    var p = getCamParams(sw, sh);
+
+    var cosA = Math.cos(a);
+    var sinA = Math.sin(a);
+    var rx = wx * cosA - wz * sinA;
+    var rz = wx * sinA + wz * cosA;
+
+    var dx = rx;
     var dy = wy - p.H_cam;
-    var dz = rz; // negative in front of camera
+    var dz = rz - p.D_cam;
 
     var cosP = Math.cos(p.pitch);
     var sinP = Math.sin(p.pitch);
     var zc = -dz * cosP - dy * sinP;
     var yc = dy * cosP - dz * sinP;
 
-    var safeZc = zc > 0.25 ? zc : 0.25;
+    var safeZc = zc > 0.2 ? zc : 0.2;
     var scale = p.f / safeZc;
     return {
-      sx: p.cx + rx * scale,
+      sx: p.cx + dx * scale,
       sy: p.cy - yc * scale,
       zc: safeZc,
-      scale: scale,
-      inFront: zc > 0.35
+      scale: scale
     };
   }
 
-  // Project boulevard coordinates (s along diagonal avenue in meters from focal pole, wy height, n perp back)
-  function projectAvenue(sMeters, wy, nBackMeters, sw, sh, cam) {
-    var p = cam || getCamParams(sw, sh);
-    var n = nBackMeters || 0;
-    var rx = p.rx0 + sMeters * UX + n * NX;
-    var rz = p.rz0 + sMeters * UZ + n * NZ;
-    return projectCameraRel(rx, wy, rz, sw, sh, p);
+  // ==================== FOCUS DIMMING (selected flag full colour, the rest sharp but darker) ====================
+  // ad = distance from the selected flag. Constant from ad 3 on, matching getTierIndexForAd.
+  var FLAG_DIM_NEAR = 0.34;
+  var FLAG_DIM_FAR = 0.52;
+
+  function getFlagDim(ad) {
+    var near = Math.min(1, ad);
+    near = near * near * (3 - 2 * near);
+    var far = Math.max(0, Math.min(1, (ad - 1) / 2));
+    return FLAG_DIM_NEAR * near + (FLAG_DIM_FAR - FLAG_DIM_NEAR) * far;
   }
 
-  // Compatibility alias for external inspection callers
-  function project(wx, wy, wz, sw, sh) {
-    return projectCameraRel(wx, wy, wz, sw, sh, getCamParams(sw, sh));
-  }
-
-  // ==================== BOUNDED +/-3.4% OPTICAL PARALLAX ON UN NY PHOTO ====================
-  function syncPhotoParallax(pos, sw) {
-    if (!photoLayerEl) photoLayerEl = document.getElementById('chamberPhotoLayer');
-    if (!photoLayerEl) return;
-    if (prefersReducedMotion) {
-      photoLayerEl.style.transform = 'translate3d(0px, 0px, 0px)';
-      return;
-    }
-    // Bounded smooth periodic shift matching the 4.5% CSS horizontal bleed (zero edge gap, zero snap)
-    var maxShift = sw * 0.034;
-    var offsetPx = -Math.sin(pos * (TWO_PI / total)) * maxShift;
-    photoLayerEl.style.transform = 'translate3d(' + offsetPx.toFixed(2) + 'px, 0px, 0px)';
-  }
-
-  // ==================== REAL 4-TIER FOCAL-DISTANCE OPTICAL BOKEH ====================
-  // Focal distance in meters from the active pole's depth plane (works identically for d < 0 & d > 0)
-  var FLAG_BOKEH_PX = [0, 1.9, 3.8, 6.0];
-  var POLE_BOKEH_PX = [0, 1.8, 3.4, 5.2];
-  var POLE_TIER_VEIL = [0, 0.14, 0.26, 0.38];
-
-  function getTierForFocalDist(focalDistMeters) {
-    if (focalDistMeters < 0.85) return 0;
-    if (focalDistMeters < 2.85) return 1;
-    if (focalDistMeters < 5.00) return 2;
-    return 3;
-  }
-
-  function getTwilightAttenuation(focalDistMeters) {
-    if (focalDistMeters <= 0.4) return 0;
-    var t = Math.min(1, (focalDistMeters - 0.4) / 8.5);
-    return t * 0.34;
-  }
-
-  // ==================== PROCEDURAL WET DARK-GRANITE & FLOODLIGHT SPRITES ====================
-  function createGraniteTileCanvas() {
+  // ==================== PROCEDURAL OBSIDIAN MARBLE & CONTACT SHADOW SPRITES ====================
+  function createObsidianMarbleTileCanvas() {
     var tile = document.createElement('canvas');
     tile.width = 128;
     tile.height = 128;
     var tctx = tile.getContext('2d');
     tctx.clearRect(0, 0, 128, 128);
 
-    // Subtle mineral grain for honed wet dark granite
-    for (var i = 0; i < 240; i++) {
+    // Subtle deep midnight mineral strata
+    for (var y = 0; y < 128; y += 4) {
+      var h = ((y * 31 + 17) ^ (y * 11)) & 31;
+      if (h < 8) {
+        tctx.fillStyle = 'rgba(155, 185, 228, 0.12)';
+        tctx.fillRect(0, y, 128, 1);
+      } else if (h > 23) {
+        tctx.fillStyle = 'rgba(2, 6, 14, 0.30)';
+        tctx.fillRect(0, y, 128, 1 + (h & 1));
+      }
+    }
+
+    // Delicate diagonal champagne-quartz & slate micro-veins
+    tctx.lineWidth = 0.85;
+    for (var v = 0; v < 7; v++) {
+      var startX = (v * 23) % 128;
+      var startY = (v * 37) % 128;
+      tctx.strokeStyle = (v % 3 === 0)
+        ? 'rgba(200, 169, 106, 0.15)'
+        : 'rgba(130, 164, 214, 0.14)';
+      tctx.beginPath();
+      tctx.moveTo(startX, startY);
+      tctx.bezierCurveTo(
+        startX + 26, startY + 14 - (v % 3) * 8,
+        startX + 54, startY + 32 + (v % 2) * 9,
+        startX + 86, startY + 46
+      );
+      tctx.stroke();
+    }
+
+    // Polished crystalline micro-flecks
+    for (var i = 0; i < 180; i++) {
       var rx = ((i * 59 + 19) ^ (i * 23)) & 127;
       var ry = ((i * 41 + 43) ^ (i * 13)) & 127;
-      var rw = 1 + (i % 3);
-      if (i % 5 === 0) {
-        tctx.fillStyle = 'rgba(142, 174, 218, 0.10)';
-      } else if (i % 4 === 0) {
-        tctx.fillStyle = 'rgba(220, 194, 146, 0.06)';
+      var rw = 1 + (i % 4);
+      if (i % 4 === 0) {
+        tctx.fillStyle = 'rgba(212, 182, 120, 0.16)';
+      } else if (i % 3 === 0) {
+        tctx.fillStyle = 'rgba(176, 204, 242, 0.16)';
       } else {
-        tctx.fillStyle = 'rgba(2, 6, 14, 0.22)';
+        tctx.fillStyle = 'rgba(2, 7, 16, 0.28)';
       }
       tctx.fillRect(rx, ry, rw, 1);
     }
+
     return tile;
   }
 
@@ -266,48 +324,263 @@
     sp.height = 64;
     var sctx = sp.getContext('2d');
     var g = sctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-    g.addColorStop(0.00, 'rgba(2, 5, 11, 0.82)');
-    g.addColorStop(0.40, 'rgba(3, 8, 18, 0.48)');
-    g.addColorStop(0.75, 'rgba(4, 10, 22, 0.14)');
-    g.addColorStop(1.00, 'rgba(4, 10, 22, 0)');
+    g.addColorStop(0.00, 'rgba(1, 4, 10, 0.78)');
+    g.addColorStop(0.38, 'rgba(2, 7, 16, 0.48)');
+    g.addColorStop(0.72, 'rgba(3, 9, 20, 0.16)');
+    g.addColorStop(1.00, 'rgba(3, 9, 20, 0)');
     sctx.fillStyle = g;
     sctx.fillRect(0, 0, 64, 64);
     return sp;
   }
 
-  function createWarmUplightSprite() {
+  function createPedestalGlowSprite() {
     var sp = document.createElement('canvas');
-    sp.width = 96;
-    sp.height = 96;
+    sp.width = 64;
+    sp.height = 64;
     var sctx = sp.getContext('2d');
-    var g = sctx.createRadialGradient(48, 48, 2, 48, 48, 48);
-    g.addColorStop(0.00, 'rgba(255, 232, 184, 0.72)');
-    g.addColorStop(0.28, 'rgba(246, 206, 138, 0.34)');
-    g.addColorStop(0.62, 'rgba(214, 174, 112, 0.10)');
-    g.addColorStop(1.00, 'rgba(200, 160, 100, 0)');
+    var g = sctx.createRadialGradient(32, 32, 2, 32, 32, 32);
+    g.addColorStop(0.00, 'rgba(218, 188, 124, 0.22)');
+    g.addColorStop(0.48, 'rgba(200, 169, 106, 0.08)');
+    g.addColorStop(1.00, 'rgba(200, 169, 106, 0)');
     sctx.fillStyle = g;
-    sctx.fillRect(0, 0, 96, 96);
+    sctx.fillRect(0, 0, 64, 64);
     return sp;
   }
 
-  var graniteTile = createGraniteTileCanvas();
-  var granitePattern = null;
+  var obsidianMarbleTile = createObsidianMarbleTileCanvas();
+  var obsidianPattern = null;
   var occSprite = createOccSpriteCanvas();
-  var warmUplightSprite = createWarmUplightSprite();
+  var pedestalGlowSprite = createPedestalGlowSprite();
 
-  // ==================== 3D WET GRANITE WATERFRONT PROMENADE & PARAPET ====================
-  function renderPlazaScene(pos, sw, sh) {
+  var OBSIDIAN_MARBLE_RGB = [
+    [7, 18, 35],
+    [9, 22, 43],
+    [11, 26, 49],
+    [8, 20, 38],
+    [12, 29, 54]
+  ];
+
+  // ==================== 3D SUMMIT PLATFORM & MONOCHROME GOLD CENTER SEAL ====================
+  function traceProjectedCircle36(ctx, radius, wy, offX, offZ, sw, sh, camAngle) {
+    ctx.beginPath();
+    for (var k = 0; k < SEG_36; k++) {
+      var p = project(radius * SIN_36[k] + offX, wy, radius * COS_36[k] + offZ, sw, sh, camAngle);
+      if (k === 0) ctx.moveTo(p.sx, p.sy);
+      else ctx.lineTo(p.sx, p.sy);
+    }
+    ctx.closePath();
+  }
+
+  function traceProjectedCircle72(ctx, radius, wy, offX, offZ, sw, sh, camAngle) {
+    ctx.beginPath();
+    for (var k = 0; k < SEG_72; k++) {
+      var p = project(radius * SIN_72[k] + offX, wy, radius * COS_72[k] + offZ, sw, sh, camAngle);
+      if (k === 0) ctx.moveTo(p.sx, p.sy);
+      else ctx.lineTo(p.sx, p.sy);
+    }
+    ctx.closePath();
+  }
+
+  function traceFloorPolyline(ctx, pts, sw, sh, camAngle, closeIt, zOffset) {
+    var zOff = zOffset || 0;
+    ctx.beginPath();
+    for (var i = 0; i < pts.length; i++) {
+      var p = project(pts[i][0], 0, pts[i][1] + zOff, sw, sh, camAngle);
+      if (i === 0) ctx.moveTo(p.sx, p.sy);
+      else ctx.lineTo(p.sx, p.sy);
+    }
+    if (closeIt) ctx.closePath();
+  }
+
+  // Minimalist Geometric Vector Glyphs for Engraved 'SDF ’27' Floor Seal (100% 3D floor-projected)
+  var SEAL_GLYPHS = {
+    S: [
+      [[0.36, -0.44], [0.22, -0.52], [-0.14, -0.52], [-0.32, -0.40], [-0.32, -0.22], [-0.14, -0.08], [0.18, 0.04], [0.34, 0.18], [0.34, 0.38], [0.16, 0.52], [-0.20, 0.52], [-0.36, 0.42]]
+    ],
+    D: [
+      [[-0.32, -0.52], [-0.32, 0.52]],
+      [[-0.32, -0.52], [0.06, -0.52], [0.28, -0.36], [0.36, -0.14], [0.36, 0.14], [0.28, 0.36], [0.06, 0.52], [-0.32, 0.52]]
+    ],
+    F: [
+      [[-0.30, 0.52], [-0.30, -0.52], [0.32, -0.52]],
+      [[-0.30, -0.02], [0.20, -0.02]]
+    ],
+    APOS: [
+      [[0.06, -0.52], [0.06, -0.30], [-0.08, -0.12]]
+    ],
+    '2': [
+      [[-0.32, -0.34], [-0.16, -0.52], [0.16, -0.52], [0.32, -0.36], [0.32, -0.16], [0.12, 0.08], [-0.34, 0.52], [0.36, 0.52]]
+    ],
+    '7': [
+      [[-0.34, -0.52], [0.34, -0.52], [-0.08, 0.52]]
+    ]
+  };
+
+  function drawProjectedSealText(ctx, sw, sh) {
+    // Project crisp flush-etched 'SDF ’27' onto the y=0 marble floor plane
+    var chars = [
+      { key: 'S', cx: -1.18 },
+      { key: 'D', cx: -0.74 },
+      { key: 'F', cx: -0.31 },
+      { key: 'APOS', cx: 0.29 },
+      { key: '2', cx: 0.68 },
+      { key: '7', cx: 1.14 }
+    ];
+    var zBase = 1.44;
+    var sxScale = 0.27;
+    var szScale = 0.36;
+
+    // 1. Subtle recessed stone shadow pass (+0.036m z offset)
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(2, 6, 14, 0.58)';
+    ctx.lineWidth = Math.max(1.25, sw < 640 ? 1.35 : 2.1);
+    ctx.beginPath();
+    for (var c = 0; c < chars.length; c++) {
+      var item = chars[c];
+      var strokes = SEAL_GLYPHS[item.key];
+      for (var s = 0; s < strokes.length; s++) {
+        var poly = strokes[s];
+        for (var i = 0; i < poly.length; i++) {
+          var wx = item.cx + poly[i][0] * sxScale;
+          var wz = zBase + poly[i][1] * szScale + 0.036;
+          var p = project(wx, 0, wz, sw, sh, 0);
+          if (i === 0) ctx.moveTo(p.sx, p.sy);
+          else ctx.lineTo(p.sx, p.sy);
+        }
+      }
+    }
+    ctx.stroke();
+
+    // 2. Architectural etched satin-platinum inlay pass
+    ctx.strokeStyle = 'rgba(214, 223, 236, 0.54)';
+    ctx.lineWidth = Math.max(1.0, sw < 640 ? 1.1 : 1.75);
+    ctx.beginPath();
+    for (var c2 = 0; c2 < chars.length; c2++) {
+      var item2 = chars[c2];
+      var strokes2 = SEAL_GLYPHS[item2.key];
+      for (var s2 = 0; s2 < strokes2.length; s2++) {
+        var poly2 = strokes2[s2];
+        for (var i2 = 0; i2 < poly2.length; i2++) {
+          var wx2 = item2.cx + poly2[i2][0] * sxScale;
+          var wz2 = zBase + poly2[i2][1] * szScale;
+          var p2 = project(wx2, 0, wz2, sw, sh, 0);
+          if (i2 === 0) ctx.moveTo(p2.sx, p2.sy);
+          else ctx.lineTo(p2.sx, p2.sy);
+        }
+      }
+    }
+    ctx.stroke();
+  }
+
+  // Official SDF '27 Transparent Emblem Stamp for 3D Perspective-Projected Marble Floor Medallion (100% file:/// safe)
+  var floorEmblemStamp = null;
+  (function loadOfficialFloorEmblem() {
+    var img = new Image();
+    img.onload = function () {
+      var sz = 280;
+      var c = document.createElement('canvas');
+      c.width = sz;
+      c.height = sz;
+      var cctx = c.getContext('2d');
+      var aspect = (img.naturalWidth && img.naturalHeight) ? (img.naturalWidth / img.naturalHeight) : 1;
+      var drawH = sz * 0.86;
+      var drawW = drawH * aspect;
+      if (drawW > sz * 0.86) {
+        drawW = sz * 0.86;
+        drawH = drawW / aspect;
+      }
+      var dx = (sz - drawW) * 0.5;
+      var dy = (sz - drawH) * 0.5;
+      cctx.clearRect(0, 0, sz, sz);
+      cctx.drawImage(img, dx, dy, drawW, drawH);
+      floorEmblemStamp = c;
+      plazaDirty = true;
+    };
+    img.src = 'assets/sdf27-emblem.svg';
+  })();
+
+  // ==================== EVENING FLOOR & THE ROUND TABLE ====================
+  // Same table as the home page: walnut top, dark rim, navy centre, a wedge of light on the chosen seat.
+  // Colours follow the tokens in css/sdf-v2.css.
+  var TABLE_H = 0.62;        // Height of the table edge above the floor
+  var R_rim = R_plaza + 0.38;
+  var R_top = R_plaza - 0.16;
+  var R_centre = 6.3;
+  var R_seat = 0.82;
+
+  function fillCircle(ctx, radius, wy, sw, sh, fill) {
+    traceProjectedCircle72(ctx, radius, wy, 0, 0, sw, sh, 0);
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+
+  function strokeCircle(ctx, radius, sw, sh, color, width) {
+    traceProjectedCircle72(ctx, radius, 0, 0, 0, sw, sh, 0);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+
+  /* Slice of a ring between two angles; angle 0 faces the viewer */
+  function traceSlice(ctx, r0, r1, a0, a1, sw, sh) {
+    var steps = 10;
+    var i, a, p;
+    ctx.beginPath();
+    for (i = 0; i <= steps; i++) {
+      a = a0 + (a1 - a0) * i / steps;
+      p = project(r1 * Math.sin(a), 0, r1 * Math.cos(a), sw, sh, 0);
+      if (i) ctx.lineTo(p.sx, p.sy);
+      else ctx.moveTo(p.sx, p.sy);
+    }
+    for (i = steps; i >= 0; i--) {
+      a = a0 + (a1 - a0) * i / steps;
+      p = project(r0 * Math.sin(a), 0, r0 * Math.cos(a), sw, sh, 0);
+      ctx.lineTo(p.sx, p.sy);
+    }
+    ctx.closePath();
+  }
+
+  function renderCentre(ctx, camAngle, sw, sh) {
+    fillCircle(ctx, R_centre, 0, sw, sh, '#16253C');
+    strokeCircle(ctx, R_centre, sw, sh, '#452B1E', 2.4);
+    strokeCircle(ctx, R_centre * 0.9, sw, sh, 'rgba(201, 177, 137, 0.45)', 1.1);
+
+    if (!floorEmblemStamp) return;
+    var rLogo = R_centre * 0.7;
+    var pCenter = project(0, 0, 0, sw, sh, 0);
+    var rx = Math.max(14, Math.abs(project(rLogo, 0, 0, sw, sh, 0).sx - pCenter.sx));
+    var ry = Math.max(4, Math.abs(project(0, 0, rLogo, sw, sh, 0).sy - project(0, 0, -rLogo, sw, sh, 0).sy) * 0.5);
+    ctx.save();
+    ctx.translate(pCenter.sx, pCenter.sy);
+    ctx.scale(1, ry / rx);
+    ctx.rotate(camAngle);
+    ctx.drawImage(floorEmblemStamp, -rx, -rx, rx * 2, rx * 2);
+    ctx.restore();
+  }
+
+  function renderPlazaScene(camAngle, sw, sh) {
     if (!plazaCanvas || !plazaCtx || sw <= 0 || sh <= 0) return;
 
-    var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    // Cap DPR at 1.35 for locked 60+ FPS smooth orbit rendering
+    var dpr = Math.min(window.devicePixelRatio || 1, 1.35);
     var sizeChanged = sw !== lastPlazaSw || sh !== lastPlazaSh || dpr !== lastPlazaDpr;
-    var posChanged = isNaN(lastPlazaPos) || Math.abs(pos - lastPlazaPos) > 0.00005;
+    var angleChanged = isNaN(lastPlazaAngle) || Math.abs(camAngle - lastPlazaAngle) > 0.00005;
 
-    if (!plazaDirty && !sizeChanged && !posChanged) {
+    if (!plazaDirty && !sizeChanged && !angleChanged) {
       return;
     }
     if (lastPlazaSw > 0 && !plazaDirty && !sizeChanged && (!chamberOpen || document.hidden)) {
       return;
+    }
+
+    var horizonY = Math.min(
+      project(0, -TABLE_H, -27.5, sw, sh, 0).sy,
+      project(0, 0, -(R_plaza + 0.75), sw, sh, 0).sy - 22
+    );
+
+    if (sizeChanged || plazaDirty) {
+      syncChamberBackdrop(horizonY);
     }
 
     if (sizeChanged) {
@@ -318,7 +591,7 @@
       lastPlazaDpr = dpr;
     }
 
-    lastPlazaPos = pos;
+    lastPlazaAngle = camAngle;
     plazaDirty = false;
 
     var ctx = plazaCtx;
@@ -327,280 +600,83 @@
     ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, sw, sh);
 
-    var cam = getCamParams(sw, sh);
+    // 1. Floor; the photo above fades into the same navy
+    var floor = ctx.createLinearGradient(0, horizonY, 0, sh);
+    floor.addColorStop(0, '#16253C');
+    floor.addColorStop(1, '#203555');
+    ctx.fillStyle = floor;
+    ctx.fillRect(0, horizonY, sw, sh - horizonY);
 
-    // Boulevard longitudinal span covering full horizontal viewport with generous bleed
-    var sMin = -18;
-    var sMax = 68;
-    var nFront = -14.5; // extends comfortably below bottom of viewport
+    // 2. Shadow under the table
+    for (var g = 5; g > 0; g--) {
+      fillCircle(ctx, R_rim + g * 0.28, -TABLE_H, sw, sh, 'rgba(6, 12, 24, 0.14)');
+    }
 
-    // 1. Subtle blue-hour waterfront shadow veil immediately below parapet line (seats stone onto riverbank)
-    var pBackL = projectAvenue(sMin, 0, PARAPET_BACK + PARAPET_DEPTH, sw, sh, cam);
-    var pBackR = projectAvenue(sMax, 0, PARAPET_BACK + PARAPET_DEPTH, sw, sh, cam);
-    var pParTopL = projectAvenue(sMin, PARAPET_H, PARAPET_BACK, sw, sh, cam);
-    var pParTopR = projectAvenue(sMax, PARAPET_H, PARAPET_BACK, sw, sh, cam);
-    var pParOutL = projectAvenue(sMin, PARAPET_H, PARAPET_BACK + PARAPET_DEPTH, sw, sh, cam);
-    var pParOutR = projectAvenue(sMax, PARAPET_H, PARAPET_BACK + PARAPET_DEPTH, sw, sh, cam);
-    var pParBaseL = projectAvenue(sMin, 0, PARAPET_BACK, sw, sh, cam);
-    var pParBaseR = projectAvenue(sMax, 0, PARAPET_BACK, sw, sh, cam);
-    var pDeckFL = projectAvenue(sMin, 0, nFront, sw, sh, cam);
-    var pDeckFR = projectAvenue(sMax, 0, nFront, sw, sh, cam);
+    // 3. Table edge: the outline at floor height joined to the one at table height
+    var backY = project(0, 0, -R_rim, sw, sh, 0).sy;
+    var frontY = project(0, 0, R_rim, sw, sh, 0).sy;
+    var left = project(-R_rim, 0, 0, sw, sh, 0).sx;
+    var right = project(R_rim, 0, 0, sw, sh, 0).sx;
+    var edge = ctx.createLinearGradient(left, 0, right, 0);
+    edge.addColorStop(0, '#24150D');
+    edge.addColorStop(0.45, '#5A3A28');
+    edge.addColorStop(0.6, '#4A2F20');
+    edge.addColorStop(1, '#24150D');
+    for (var e = 0; e <= 8; e++) {
+      fillCircle(ctx, R_rim, -TABLE_H * (1 - e / 8), sw, sh, edge);
+    }
 
-    // 2. Low Waterfront Granite Parapet Wall (Coping Top + Inner Face)
-    // Top coping stone catching blue-hour cobalt sky reflections
-    ctx.beginPath();
-    ctx.moveTo(pParOutL.sx, pParOutL.sy);
-    ctx.lineTo(pParOutR.sx, pParOutR.sy);
-    ctx.lineTo(pParTopR.sx, pParTopR.sy);
-    ctx.lineTo(pParTopL.sx, pParTopL.sy);
-    ctx.closePath();
-    var copingGrad = ctx.createLinearGradient(0, Math.min(pParOutL.sy, pParOutR.sy), 0, Math.max(pParTopL.sy, pParTopR.sy) + 4);
-    copingGrad.addColorStop(0.00, '#2B4263');
-    copingGrad.addColorStop(0.55, '#20334F');
-    copingGrad.addColorStop(1.00, '#182840');
-    ctx.fillStyle = copingGrad;
+    // 4. Rim and top
+    fillCircle(ctx, R_rim, 0, sw, sh, '#452B1E');
+    strokeCircle(ctx, R_rim - 0.03, sw, sh, 'rgba(230, 200, 160, 0.4)', 1.2);
+    var top = ctx.createLinearGradient(0, backY, 0, frontY);
+    top.addColorStop(0, '#5C3B28');
+    top.addColorStop(1, '#7C533A');
+    fillCircle(ctx, R_top, 0, sw, sh, top);
+
+    // 5. Light on the chosen seat: it stays in front while the table turns
+    var step = TWO_PI / total;
+    var beamStart = project(0, 0, R_centre, sw, sh, 0).sy;
+    var beam = ctx.createLinearGradient(0, beamStart, 0, frontY);
+    beam.addColorStop(0, '#B39A70');
+    beam.addColorStop(1, '#D9C39C');
+    traceSlice(ctx, R_centre, R_top, -step * 0.62, step * 0.62, sw, sh);
+    ctx.fillStyle = beam;
     ctx.fill();
 
-    // Vertical inner granite wall of the parapet
-    ctx.beginPath();
-    ctx.moveTo(pParTopL.sx, pParTopL.sy);
-    ctx.lineTo(pParTopR.sx, pParTopR.sy);
-    ctx.lineTo(pParBaseR.sx, pParBaseR.sy);
-    ctx.lineTo(pParBaseL.sx, pParBaseL.sy);
-    ctx.closePath();
-    var wallGrad = ctx.createLinearGradient(0, pParTopR.sy, 0, pParBaseL.sy);
-    wallGrad.addColorStop(0.00, '#16263E');
-    wallGrad.addColorStop(0.55, '#101C30');
-    wallGrad.addColorStop(1.00, '#091220');
-    ctx.fillStyle = wallGrad;
-    ctx.fill();
-
-    // Crisp cool-twilight specular highlight along the stone coping lip
-    ctx.strokeStyle = 'rgba(156, 188, 228, 0.34)';
-    ctx.lineWidth = 1.25;
-    ctx.beginPath();
-    ctx.moveTo(pParTopL.sx, pParTopL.sy);
-    ctx.lineTo(pParTopR.sx, pParTopR.sy);
-    ctx.stroke();
-
-    // Subtle outer lip along river edge
-    ctx.strokeStyle = 'rgba(120, 158, 206, 0.22)';
+    // 6. Seams between the places
+    ctx.strokeStyle = 'rgba(36, 21, 13, 0.38)';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(pParOutL.sx, pParOutL.sy);
-    ctx.lineTo(pParOutR.sx, pParOutR.sy);
-    ctx.stroke();
-
-    // 3. Slim Architectural Brushed-Steel Waterfront Safety Rail above Parapet
-    var pRailL = projectAvenue(sMin, RAIL_H, PARAPET_BACK + 0.20, sw, sh, cam);
-    var pRailR = projectAvenue(sMax, RAIL_H, PARAPET_BACK + 0.20, sw, sh, cam);
-    var pRailMidL = projectAvenue(sMin, PARAPET_H + 0.14, PARAPET_BACK + 0.20, sw, sh, cam);
-    var pRailMidR = projectAvenue(sMax, PARAPET_H + 0.14, PARAPET_BACK + 0.20, sw, sh, cam);
-
-    // Scrolling stanchions locked 1:1 to world boulevard coordinates (midpoint between poles)
-    var worldOffsetM = pos * S_pole;
-    var firstStanchionWorld = Math.floor((worldOffsetM + sMin) / S_pole) * S_pole;
-    ctx.strokeStyle = 'rgba(130, 158, 194, 0.28)';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    for (var swM = firstStanchionWorld; swM <= worldOffsetM + sMax; swM += S_pole) {
-      var sRelSt = (swM + S_pole * 0.5) - worldOffsetM;
-      if (sRelSt < sMin || sRelSt > sMax) continue;
-      var pStBot = projectAvenue(sRelSt, PARAPET_H, PARAPET_BACK + 0.20, sw, sh, cam);
-      var pStTop = projectAvenue(sRelSt, RAIL_H, PARAPET_BACK + 0.20, sw, sh, cam);
-      ctx.moveTo(pStBot.sx, pStBot.sy);
-      ctx.lineTo(pStTop.sx, pStTop.sy);
+    for (var s = 0; s < total; s++) {
+      var ang = (s + 0.5) * step;
+      var pIn = project(R_centre * Math.sin(ang), 0, R_centre * Math.cos(ang), sw, sh, camAngle);
+      var pOut = project(R_top * Math.sin(ang), 0, R_top * Math.cos(ang), sw, sh, camAngle);
+      ctx.moveTo(pIn.sx, pIn.sy);
+      ctx.lineTo(pOut.sx, pOut.sy);
     }
     ctx.stroke();
 
-    ctx.strokeStyle = 'rgba(164, 192, 226, 0.30)';
-    ctx.lineWidth = 1.35;
-    ctx.beginPath();
-    ctx.moveTo(pRailL.sx, pRailL.sy);
-    ctx.lineTo(pRailR.sx, pRailR.sy);
-    ctx.stroke();
+    renderCentre(ctx, camAngle, sw, sh);
 
-    ctx.strokeStyle = 'rgba(128, 156, 192, 0.18)';
-    ctx.lineWidth = 0.85;
-    ctx.beginPath();
-    ctx.moveTo(pRailMidL.sx, pRailMidL.sy);
-    ctx.lineTo(pRailMidR.sx, pRailMidR.sy);
-    ctx.stroke();
-
-    // 4. Wet Honed Dark-Granite Diagonal Promenade Deck (wy = 0)
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(pParBaseL.sx, pParBaseL.sy);
-    ctx.lineTo(pParBaseR.sx, pParBaseR.sy);
-    ctx.lineTo(pDeckFR.sx, pDeckFR.sy);
-    ctx.lineTo(sw + 40, sh + 40);
-    ctx.lineTo(-40, sh + 40);
-    ctx.lineTo(pDeckFL.sx, pDeckFL.sy);
-    ctx.closePath();
-
-    var deckGrad = ctx.createLinearGradient(0, Math.min(pParBaseL.sy, pParBaseR.sy), 0, sh);
-    deckGrad.addColorStop(0.00, '#0E1B2F');
-    deckGrad.addColorStop(0.28, '#13243C');
-    deckGrad.addColorStop(0.68, '#0D192B');
-    deckGrad.addColorStop(1.00, '#070E1A');
-    ctx.fillStyle = deckGrad;
-    ctx.fill();
-    ctx.clip();
-
-    // Subtle mineral texture overlay on honed granite
-    if (!granitePattern) {
-      granitePattern = ctx.createPattern(graniteTile, 'repeat');
-    }
-    if (granitePattern) {
-      ctx.globalAlpha = 0.42;
-      ctx.fillStyle = granitePattern;
-      ctx.fillRect(0, Math.min(pParBaseL.sy, pParBaseR.sy) - 20, sw, sh);
-      ctx.globalAlpha = 1;
-    }
-
-    // Subtle cool twilight sky sheen across the wet granite surface
-    var wetSheen = ctx.createLinearGradient(sw * 0.18, pParBaseR.sy, sw * 0.72, sh * 0.95);
-    wetSheen.addColorStop(0.00, 'rgba(62, 102, 158, 0.00)');
-    wetSheen.addColorStop(0.45, 'rgba(84, 128, 188, 0.11)');
-    wetSheen.addColorStop(1.00, 'rgba(32, 58, 96, 0.00)');
-    ctx.fillStyle = wetSheen;
-    ctx.fillRect(0, Math.min(pParBaseL.sy, pParBaseR.sy) - 20, sw, sh);
-
-    // Longitudinal granite curbing joints parallel to the boulevard
-    var longOffsets = [PARAPET_BACK - 0.12, 1.05, 0.0, -1.15, -2.95, -5.20];
-    ctx.lineWidth = 1;
-    for (var lIdx = 0; lIdx < longOffsets.length; lIdx++) {
-      var nOff = longOffsets[lIdx];
-      var pL1 = projectAvenue(sMin, 0, nOff, sw, sh, cam);
-      var pL2 = projectAvenue(sMax, 0, nOff, sw, sh, cam);
-      ctx.strokeStyle = (nOff === 0.0)
-        ? 'rgba(182, 158, 116, 0.16)' // subtle ceremonial brass-granite axis line under poles
-        : 'rgba(130, 162, 204, 0.10)';
-      ctx.beginPath();
-      ctx.moveTo(pL1.sx, pL1.sy);
-      ctx.lineTo(pL2.sx, pL2.sy);
-      ctx.stroke();
-    }
-
-    // Transverse granite paver seams scrolling 1:1 with (currentPos * S_pole)
-    var slabStep = S_pole * 0.5; // 2.125m architectural granite slabs
-    var firstSlabWorld = Math.floor((worldOffsetM + sMin) / slabStep) * slabStep;
-    ctx.strokeStyle = 'rgba(120, 152, 194, 0.11)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (var sW = firstSlabWorld; sW <= worldOffsetM + sMax; sW += slabStep) {
-      var sRel = sW - worldOffsetM;
-      if (sRel < sMin || sRel > sMax) continue;
-      var pSBack = projectAvenue(sRel, 0, PARAPET_BACK, sw, sh, cam);
-      var pSFront = projectAvenue(sRel, 0, nFront, sw, sh, cam);
-      ctx.moveTo(pSBack.sx, pSBack.sy);
-      ctx.lineTo(pSFront.sx, pSFront.sy);
-    }
-    ctx.stroke();
-
-    // Subtle dark recessed shadow crease at foot of parapet wall
-    ctx.strokeStyle = 'rgba(3, 8, 16, 0.62)';
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.moveTo(pParBaseL.sx, pParBaseL.sy);
-    ctx.lineTo(pParBaseR.sx, pParBaseR.sy);
-    ctx.stroke();
-
-    // 5. Per-Pole Recessed Sockets, Warm 3400K In-Ground Uplight Pools & Wet-Stone Mast Reflections
+    // 7. A round place marker under every pole
     for (var idx = 0; idx < total; idx++) {
-      var d = idx - pos;
-      d = ((d % total) + total + total / 2) % total - total / 2;
-      if (d < -2.7 || d > 9.0) continue;
+      var theta = idx * step;
+      var wx = R * Math.sin(theta);
+      var wz = R * Math.cos(theta);
+      var turn = Math.atan2(Math.sin(theta - camAngle), Math.cos(theta - camAngle));
+      traceProjectedCircle36(ctx, R_seat, 0, wx, wz, sw, sh, camAngle);
+      ctx.fillStyle = Math.abs(turn) < step * 0.5 ? '#7A3142' : '#5B2735';
+      ctx.fill();
 
-      var sPoleM = d * S_pole;
-      var pBase = projectAvenue(sPoleM, 0, 0, sw, sh, cam);
-      if (!pBase.inFront) continue;
-
-      var edgeFade = 1;
-      if (d < -1.45) edgeFade = Math.max(0, 1 - (-1.45 - d) / 0.68);
-      else if (d > 6.6) edgeFade = Math.max(0, 1 - (d - 6.6) / 2.2);
-      if (edgeFade <= 0.01) continue;
-
-      var isFocusFactor = Math.max(0, 1 - Math.abs(d) * 0.72);
-
-      // Wet-stone vertical specular reflection streak descending below each pole base
-      var reflH = Math.max(18, Math.min(130, pBase.scale * 2.15));
-      var reflW = Math.max(1.8, pBase.scale * 0.095);
-      var reflGrad = ctx.createLinearGradient(0, pBase.sy, 0, pBase.sy + reflH);
-      var reflAlpha = (0.14 + 0.22 * isFocusFactor) * edgeFade;
-      reflGrad.addColorStop(0.00, 'rgba(248, 218, 162, ' + reflAlpha.toFixed(3) + ')');
-      reflGrad.addColorStop(0.42, 'rgba(182, 206, 236, ' + (reflAlpha * 0.45).toFixed(3) + ')');
-      reflGrad.addColorStop(1.00, 'rgba(120, 158, 210, 0)');
-      ctx.fillStyle = reflGrad;
-      ctx.fillRect(pBase.sx - reflW * 0.5, pBase.sy + 1, reflW, reflH);
-
-      // Warm 3400K architectural in-ground uplight pool on dark wet granite
-      var glowRx = Math.max(12, pBase.scale * (0.92 + 0.35 * isFocusFactor));
-      var glowRy = Math.max(4, glowRx * 0.28);
-      ctx.save();
-      ctx.globalCompositeOperation = 'screen';
-      ctx.globalAlpha = (0.28 + 0.34 * isFocusFactor) * edgeFade;
-      ctx.drawImage(warmUplightSprite, pBase.sx - glowRx, pBase.sy - glowRy, glowRx * 2, glowRy * 2);
-      ctx.restore();
-
-      // Contact ambient occlusion under base flange
-      var occRx = Math.max(4.5, 0.36 * pBase.scale);
-      var occRy = Math.max(1.5, occRx * 0.30);
-      ctx.globalAlpha = 0.85 * edgeFade;
+      var pBase = project(wx, 0, wz, sw, sh, camAngle);
+      var occRx = Math.max(4.5, 0.42 * pBase.scale);
+      var occRy = Math.max(1.6, occRx * 0.28);
       ctx.drawImage(occSprite, pBase.sx - occRx, pBase.sy - occRy, occRx * 2, occRy * 2);
-
-      // Machined bronze-steel flush ground socket ring
-      var sockRx = Math.max(3.2, 0.24 * pBase.scale);
-      var sockRy = Math.max(1.1, sockRx * 0.32);
-      ctx.beginPath();
-      ctx.ellipse(pBase.sx, pBase.sy, sockRx, sockRy, 0, 0, TWO_PI);
-      ctx.fillStyle = isFocusFactor > 0.45 ? 'rgba(42, 52, 66, 0.92)' : 'rgba(28, 38, 52, 0.85)';
-      ctx.fill();
-      ctx.strokeStyle = isFocusFactor > 0.45
-        ? 'rgba(218, 188, 134, 0.58)'
-        : 'rgba(154, 174, 200, 0.28)';
-      ctx.lineWidth = Math.max(0.8, sockRx * 0.11);
-      ctx.stroke();
-      ctx.globalAlpha = 1;
     }
-    ctx.restore(); // end granite deck clip
-
-    // 6. Subtle Upward Volumetric 3400K Architectural Floodlight Cones (Unclipped, rising into twilight air)
-    ctx.save();
-    ctx.globalCompositeOperation = 'screen';
-    for (var vIdx = 0; vIdx < total; vIdx++) {
-      var dv = vIdx - pos;
-      dv = ((dv % total) + total + total / 2) % total - total / 2;
-      if (dv < -2.2 || dv > 5.5) continue;
-
-      var sV = dv * S_pole;
-      var pb = projectAvenue(sV, 0, 0, sw, sh, cam);
-      var pt = projectAvenue(sV, H_pole * 0.68, 0, sw, sh, cam);
-      if (!pb.inFront) continue;
-
-      var focusW = Math.max(0, 1 - Math.abs(dv) * 0.62);
-      var coneAlpha = 0.022 + 0.068 * focusW;
-      var botHalf = Math.max(4, pb.scale * 0.22);
-      var topHalf = Math.max(18, pt.scale * (1.05 + 0.35 * focusW));
-
-      var coneGrad = ctx.createLinearGradient(pb.sx, pb.sy, pt.sx, pt.sy);
-      coneGrad.addColorStop(0.00, 'rgba(255, 224, 168, ' + coneAlpha.toFixed(3) + ')');
-      coneGrad.addColorStop(0.45, 'rgba(232, 202, 152, ' + (coneAlpha * 0.42).toFixed(3) + ')');
-      coneGrad.addColorStop(1.00, 'rgba(180, 198, 228, 0)');
-
-      ctx.fillStyle = coneGrad;
-      ctx.beginPath();
-      ctx.moveTo(pb.sx - botHalf, pb.sy);
-      ctx.lineTo(pb.sx + botHalf, pb.sy);
-      ctx.lineTo(pt.sx + topHalf, pt.sy);
-      ctx.lineTo(pt.sx - topHalf, pt.sy);
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.restore();
   }
 
-  // ==================== PROCEDURAL DUCHESSE-SATIN MICRO-TWILL WEAVE ====================
+  // ==================== PROCEDURAL DUCHESSE-SATIN WEAVE & ANISOTROPIC CONICAL FOLD LIGHT MAP ====================
   function createWovenPatternCanvas() {
     var tile = document.createElement('canvas');
     tile.width = 48;
@@ -608,6 +684,7 @@
     var wctx = tile.getContext('2d');
     wctx.clearRect(0, 0, 48, 48);
 
+    // Fine heavy ceremonial duchesse-satin micro-twill threads
     for (var i = 0; i < 48; i += 2) {
       wctx.fillStyle = (i % 4 === 0) ? 'rgba(255, 251, 242, 0.16)' : 'rgba(255, 251, 242, 0.07)';
       wctx.fillRect(0, i, 48, 1);
@@ -631,16 +708,52 @@
     return tile;
   }
 
-  var wovenTileCanvas = createWovenPatternCanvas();
+  // 256 x 96 continuous 2D anisotropic satin-silk conical drape fold lighting LUT
+  function createClothLightMap() {
+    var c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 96;
+    var lctx = c.getContext('2d');
+    lctx.clearRect(0, 0, 256, 96);
 
-  // ==================== BLUE-HOUR FLOODLIT 316L BRUSHED-STEEL FLAGPOLE SPRITES ====================
-  // 4 pre-baked real optical bokeh tiers (96 x 920) rendered ONCE at startup
+    for (var px = 0; px < 256; px++) {
+      var phase = (px / 256) * TWO_PI;
+      for (var py = 0; py < 96; py++) {
+        var v = py / 95;
+        // Diagonal conical tension shear radiating from upper hoist ring down toward lower fly hem
+        var ph = phase - 1.08 * v;
+        var topSpotBoost = 1.18 - 0.30 * v;
+        var s = -Math.cos(ph);
+        if (s > 0.01) {
+          // Soft warm auditorium diffuse + narrow high-order duchesse-satin specular silk sheen crest
+          var spec = Math.pow(s, 4.2) * 0.19;
+          var hiAlpha = Math.min(0.38, (0.21 * s + spec) * topSpotBoost);
+          lctx.fillStyle = 'rgba(255, 250, 240, ' + hiAlpha.toFixed(3) + ')';
+          lctx.fillRect(px, py, 1, 1);
+        } else if (s < -0.01) {
+          // Deep self-occluding conical fold valley shadows
+          var shAlpha = Math.min(0.48, (0.38 * (-s) + 0.08 * s * s) * (0.90 + 0.26 * v));
+          lctx.fillStyle = 'rgba(3, 9, 20, ' + shAlpha.toFixed(3) + ')';
+          lctx.fillRect(px, py, 1, 1);
+        }
+      }
+    }
+    return c;
+  }
+
+  var wovenTileCanvas = createWovenPatternCanvas();
+  var clothLightMap = createClothLightMap();
+
+  // ==================== OUTDOOR STRUCTURAL UN BRUSHED-ALUMINIUM FLAGPOLE SPRITES ====================
+  // 4 pre-baked darkening tiers (96 x 920) rendered ONCE at startup
   var POLE_SPRITE_W = 96;
   var POLE_SPRITE_H = 920;
   var POLE_CX = 48;
   var POLE_TOP_Y = 6;
   var POLE_BASE_Y = 908;
   var POLE_LEN = POLE_BASE_Y - POLE_TOP_Y; // 902
+
+  var POLE_TIER_DIM = [0, 0.20, 0.30, 0.38];
 
   function traceRoundRect(ctx, x, y, w, h, r) {
     var rad = Array.isArray(r) ? r : [r, r, r, r];
@@ -665,13 +778,13 @@
     var ctx = c.getContext('2d');
     var cx = POLE_CX;
 
-    // Thick structural entasis-tapered outdoor UN 316L steel mast: 10.6px top to 19.6px base
+    // Thick structural entasis-tapered outdoor UN mast: 10.4px top to 19.4px base
     function shaftHalfW(y) {
       var t = Math.max(0, Math.min(1, (y - 40) / (904 - 40)));
-      return 5.3 + 4.5 * t + 0.35 * Math.sin(Math.PI * t);
+      return 5.2 + 4.5 * t + 0.35 * Math.sin(Math.PI * t);
     }
 
-    // 1. Thick Entasis-Tapered Blue-Hour Floodlit 316L Brushed-Steel Mast (y = 40..904)
+    // 1. Thick Entasis-Tapered Outdoor Brushed-Aluminium / 316L Stainless Mast (y = 40..904)
     ctx.save();
     ctx.beginPath();
     ctx.moveTo(cx - shaftHalfW(40), 40);
@@ -686,29 +799,28 @@
     ctx.closePath();
     ctx.clip();
 
-    // Cylindrical steel reflectance: cool cobalt-indigo shadow edges + bright architectural silver core
+    // Bright outdoor daylight cylindrical brushed-aluminium shading (solid against both sky & trees)
     var segStep = 28;
     for (var ys = 40; ys < 904; ys += segStep) {
       var yEnd = Math.min(904, ys + segStep + 1);
       var rMid = shaftHalfW((ys + yEnd) * 0.5);
       var g = ctx.createLinearGradient(cx - rMid, 0, cx + rMid, 0);
-      g.addColorStop(0.00, '#2C3D56');
-      g.addColorStop(0.16, '#8CA3C0');
-      g.addColorStop(0.35, '#EAF2FC');
-      g.addColorStop(0.46, '#FFFDF7');
-      g.addColorStop(0.62, '#A7BAD2');
-      g.addColorStop(0.82, '#536884');
-      g.addColorStop(1.00, '#27364C');
+      g.addColorStop(0.00, '#5C6D82');
+      g.addColorStop(0.16, '#BCCAD9');
+      g.addColorStop(0.35, '#F8FBFF');
+      g.addColorStop(0.46, '#FFFFFF');
+      g.addColorStop(0.62, '#C5D2E0');
+      g.addColorStop(0.82, '#7F90A4');
+      g.addColorStop(1.00, '#4E5E72');
       ctx.fillStyle = g;
       ctx.fillRect(cx - rMid - 1, ys, rMid * 2 + 2, yEnd - ys);
     }
 
-    // Blue-hour dual vertical lighting: cool sky sheen at top, warm 3400K ground floodlight glow below
+    // Gentle sunlit vertical atmospheric gradient along the towering shaft
     var vLight = ctx.createLinearGradient(0, 40, 0, 904);
-    vLight.addColorStop(0.00, 'rgba(130, 174, 232, 0.22)');
-    vLight.addColorStop(0.42, 'rgba(255, 255, 255, 0.00)');
-    vLight.addColorStop(0.76, 'rgba(255, 224, 172, 0.22)');
-    vLight.addColorStop(1.00, 'rgba(255, 214, 148, 0.34)');
+    vLight.addColorStop(0.00, 'rgba(255, 255, 255, 0.16)');
+    vLight.addColorStop(0.55, 'rgba(255, 255, 255, 0)');
+    vLight.addColorStop(1.00, 'rgba(42, 52, 66, 0.16)');
     ctx.fillStyle = vLight;
     ctx.fillRect(cx - 14, 40, 28, 866);
 
@@ -716,69 +828,73 @@
     var jointYs = [330, 620];
     for (var j = 0; j < jointYs.length; j++) {
       var jy = jointYs[j];
-      ctx.fillStyle = 'rgba(20, 32, 50, 0.54)';
+      ctx.fillStyle = 'rgba(48, 58, 72, 0.45)';
       ctx.fillRect(cx - 12, jy, 24, 1.4);
-      ctx.fillStyle = 'rgba(236, 244, 255, 0.56)';
-      ctx.fillRect(cx - 12, jy + 1.4, 24, 1.0);
+      ctx.fillStyle = 'rgba(252, 254, 255, 0.65)';
+      ctx.fillRect(cx - 12, jy + 1.4, 24, 1.1);
     }
     ctx.restore();
 
     // 2. External Taut Halyard Line, Sturdy Hoist Rings & Machined Belaying Cleat
     ctx.save();
-    ctx.strokeStyle = 'rgba(214, 226, 242, 0.68)';
+    ctx.strokeStyle = 'rgba(232, 236, 240, 0.72)';
     ctx.lineWidth = 1.25;
     ctx.beginPath();
     ctx.moveTo(cx + shaftHalfW(46) + 1.8, 46);
     ctx.lineTo(cx + shaftHalfW(655) + 1.8, 655);
     ctx.stroke();
 
+    // Machined brushed-steel halyard cleat at y = 655
     var cleatX = cx + shaftHalfW(655);
-    ctx.fillStyle = '#7C90AA';
+    ctx.fillStyle = '#8A9AAF';
     traceRoundRect(ctx, cleatX - 0.5, 646, 4.4, 18, 1.5);
     ctx.fill();
-    ctx.fillStyle = '#E8EEF6';
+    ctx.fillStyle = '#E6EEF6';
     ctx.fillRect(cleatX + 0.6, 648, 1.3, 14);
     ctx.restore();
 
-    // Two machined satin-steel hoist rings aligned to ceremonial flag hoist (y = 48 & y = 252)
+    // Two sturdy machined satin-steel hoist rings aligned to 23% ceremonial flag hoist (y = 48 & y = 252)
     var ringYs = [48, 252];
     for (var r = 0; r < ringYs.length; r++) {
       var ry = ringYs[r];
       var rw = shaftHalfW(ry) + 1.8;
       var ringGrad = ctx.createLinearGradient(cx - rw, ry, cx + rw + 4.4, ry);
-      ringGrad.addColorStop(0.00, '#304159');
-      ringGrad.addColorStop(0.36, '#ECF3FC');
-      ringGrad.addColorStop(0.72, '#869BB4');
-      ringGrad.addColorStop(1.00, '#28364A');
+      ringGrad.addColorStop(0.00, '#4F5F73');
+      ringGrad.addColorStop(0.36, '#F4F8FC');
+      ringGrad.addColorStop(0.72, '#9AAABB');
+      ringGrad.addColorStop(1.00, '#465466');
       ctx.fillStyle = ringGrad;
       traceRoundRect(ctx, cx - rw, ry - 2.6, rw * 2 + 4.4, 5.2, 2.0);
       ctx.fill();
     }
 
-    // 3. Authentic UN-Standard Warm Champagne-Gold Spherical Finial (y = 8..42)
+    // 3. Authentic UN-Standard Warm Champagne-Gold / Brushed-Brass Spherical Finial (y = 8..42)
     ctx.save();
+    // Machined brushed-steel & brass neck collar (y = 33..42)
     var colGrad = ctx.createLinearGradient(cx - 7.8, 33, cx + 7.8, 33);
-    colGrad.addColorStop(0.00, '#4E3C1A');
-    colGrad.addColorStop(0.34, '#F5DDA0');
-    colGrad.addColorStop(0.68, '#B89246');
-    colGrad.addColorStop(1.00, '#3C2D12');
+    colGrad.addColorStop(0.00, '#5E4B22');
+    colGrad.addColorStop(0.34, '#F4DC9A');
+    colGrad.addColorStop(0.68, '#B89244');
+    colGrad.addColorStop(1.00, '#4C3B17');
     ctx.fillStyle = colGrad;
     traceRoundRect(ctx, cx - 7.5, 33.0, 15.0, 9.0, 2.2);
     ctx.fill();
 
-    var orbR = 10.4;
+    // Prominent spun warm-gold UN ball finial (center y = 21.5, r = 10.2)
+    var orbR = 10.2;
     var orbCy = 21.5;
     var orbGrad = ctx.createRadialGradient(cx - 3.4, orbCy - 3.4, 1.0, cx, orbCy, orbR);
     orbGrad.addColorStop(0.00, '#FFFDF4');
-    orbGrad.addColorStop(0.22, '#F7E0A0');
-    orbGrad.addColorStop(0.52, '#CCA350');
-    orbGrad.addColorStop(0.80, '#846222');
-    orbGrad.addColorStop(1.00, '#422F0C');
+    orbGrad.addColorStop(0.22, '#F6DF9C');
+    orbGrad.addColorStop(0.52, '#CFA650');
+    orbGrad.addColorStop(0.80, '#8F6B24');
+    orbGrad.addColorStop(1.00, '#4F390F');
     ctx.beginPath();
     ctx.arc(cx, orbCy, orbR, 0, TWO_PI);
     ctx.fillStyle = orbGrad;
     ctx.fill();
 
+    // Crisp sunlight specular glint on gold sphere finial
     ctx.fillStyle = 'rgba(255, 255, 250, 0.94)';
     ctx.beginPath();
     ctx.arc(cx - 3.4, orbCy - 3.4, 2.2, 0, TWO_PI);
@@ -788,10 +904,10 @@
     // 4. Recessed Architectural Stepped Brushed-Steel & Bronze Ground Collar Sleeve (y = 884..908)
     ctx.save();
     var sleeveGrad = ctx.createLinearGradient(cx - 13, 884, cx + 13, 884);
-    sleeveGrad.addColorStop(0.00, '#2B3748');
-    sleeveGrad.addColorStop(0.34, '#DCE2EC');
-    sleeveGrad.addColorStop(0.66, '#8B98A8');
-    sleeveGrad.addColorStop(1.00, '#242E3D');
+    sleeveGrad.addColorStop(0.00, '#465260');
+    sleeveGrad.addColorStop(0.34, '#DCE4EE');
+    sleeveGrad.addColorStop(0.66, '#8F9DAD');
+    sleeveGrad.addColorStop(1.00, '#3C4654');
     ctx.fillStyle = sleeveGrad;
     ctx.beginPath();
     ctx.moveTo(cx - 9.8, 884);
@@ -801,11 +917,12 @@
     ctx.closePath();
     ctx.fill();
 
+    // Lower bronze-steel flush mounting flange seated directly in granite socket (half-width 15.6px)
     var flangeGrad = ctx.createLinearGradient(cx - 15.6, 898, cx + 15.6, 908);
-    flangeGrad.addColorStop(0.00, '#262E3A');
-    flangeGrad.addColorStop(0.35, '#969CA6');
-    flangeGrad.addColorStop(0.68, '#58626E');
-    flangeGrad.addColorStop(1.00, '#1E2530');
+    flangeGrad.addColorStop(0.00, '#3A414A');
+    flangeGrad.addColorStop(0.35, '#8E97A2');
+    flangeGrad.addColorStop(0.68, '#5E6670');
+    flangeGrad.addColorStop(1.00, '#2E343C');
     ctx.fillStyle = flangeGrad;
     ctx.beginPath();
     ctx.moveTo(cx - 13.0, 898);
@@ -815,14 +932,15 @@
     ctx.closePath();
     ctx.fill();
 
-    ctx.strokeStyle = 'rgba(248, 232, 198, 0.72)';
+    // Fine sunlit top bevel & subtle stone contact line
+    ctx.strokeStyle = 'rgba(244, 248, 252, 0.78)';
     ctx.lineWidth = 1.1;
     ctx.beginPath();
     ctx.moveTo(cx - 12.6, 898.3);
     ctx.lineTo(cx + 12.6, 898.3);
     ctx.stroke();
 
-    ctx.strokeStyle = 'rgba(12, 18, 28, 0.72)';
+    ctx.strokeStyle = 'rgba(24, 30, 38, 0.65)';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.moveTo(cx - 15.6, POLE_BASE_Y + 0.3);
@@ -835,8 +953,22 @@
 
   function createPoleMasterTiers() {
     var sharp = renderMasterPoleCanvas();
+    /* Brass instead of aluminium: keep the light and shade, change only the colour */
+    var shape = document.createElement('canvas');
+    shape.width = POLE_SPRITE_W;
+    shape.height = POLE_SPRITE_H;
+    shape.getContext('2d').drawImage(sharp, 0, 0);
+    var brass = sharp.getContext('2d');
+    brass.globalCompositeOperation = 'color';
+    brass.fillStyle = '#C9A566';
+    brass.fillRect(0, 0, POLE_SPRITE_W, POLE_SPRITE_H);
+    brass.globalCompositeOperation = 'multiply';
+    brass.fillStyle = '#E3D2B0';
+    brass.fillRect(0, 0, POLE_SPRITE_W, POLE_SPRITE_H);
+    brass.globalCompositeOperation = 'destination-in';
+    brass.drawImage(shape, 0, 0);
     var tiers = [];
-    for (var i = 0; i < POLE_BOKEH_PX.length; i++) {
+    for (var i = 0; i < POLE_TIER_DIM.length; i++) {
       if (i === 0) {
         tiers.push(sharp);
       } else {
@@ -844,25 +976,10 @@
         tc.width = POLE_SPRITE_W;
         tc.height = POLE_SPRITE_H;
         var tctx = tc.getContext('2d');
-        var blurPx = POLE_BOKEH_PX[i];
-        if (typeof tctx.filter === 'string') {
-          tctx.filter = 'blur(' + blurPx + 'px)';
-          tctx.drawImage(sharp, 0, 0);
-          tctx.filter = 'none';
-        } else {
-          // Bilinear downscale/upscale fallback
-          var scale = Math.max(0.22, 1 / (1 + blurPx * 0.45));
-          var tmp = document.createElement('canvas');
-          tmp.width = Math.max(12, Math.round(POLE_SPRITE_W * scale));
-          tmp.height = Math.max(60, Math.round(POLE_SPRITE_H * scale));
-          tmp.getContext('2d').drawImage(sharp, 0, 0, tmp.width, tmp.height);
-          tctx.drawImage(tmp, 0, 0, POLE_SPRITE_W, POLE_SPRITE_H);
-        }
-        // Subtle blue-hour atmospheric twilight depth veil
+        tctx.drawImage(sharp, 0, 0);
         tctx.globalCompositeOperation = 'source-atop';
-        tctx.fillStyle = 'rgba(16, 32, 60, ' + POLE_TIER_VEIL[i] + ')';
+        tctx.fillStyle = 'rgba(8, 16, 30, ' + POLE_TIER_DIM[i] + ')';
         tctx.fillRect(0, 0, POLE_SPRITE_W, POLE_SPRITE_H);
-        tctx.globalCompositeOperation = 'source-over';
         tiers.push(tc);
       }
     }
@@ -871,26 +988,27 @@
 
   var POLE_MASTER_TIERS = createPoleMasterTiers();
 
-  // ==================== TRUE 3D VERLET / PBD CLOTH ENGINE & BLUE-HOUR WEBGL1 SHADER ====================
+  // ==================== TRUE 3D VERLET / PBD CLOTH ENGINE & SHARED WEBGL1 SATIN SHADER ====================
   var FLAG_TEX_W = 512;
-  var FLAG_TEX_H = 256; // Power-of-Two texture for WebGL1 hardware mipmaps
+  var FLAG_TEX_H = 256; // Power-of-Two texture for WebGL1 hardware mipmaps (LINEAR_MIPMAP_LINEAR)
   var OUT_W = 278;
   var OUT_H = 218;      // Matches .flag-canvas (116% x 136%) around upright 3:2 .flag-fabric-wrap
   var GL_W = 348;
   var GL_H = 272;       // 1.25x supersampled single shared offscreen WebGL1 canvas
 
   var CLOTH_W = 1.0;
-  var CLOTH_H = 2 / 3;  // Exact 3:2 ceremonial flag ratio
+  var CLOTH_H = 2 / 3;  // 0.6666667 exact 3:2 ceremonial flag ratio
   var VIEW_X_MIN = -0.06;
   var VIEW_X_SPAN = 1.16;
-  var VIEW_Y_MIN = -0.18 * CLOTH_H;
-  var VIEW_Y_SPAN = 1.36 * CLOTH_H;
+  var VIEW_Y_MIN = -0.18 * CLOTH_H; // -0.120
+  var VIEW_Y_SPAN = 1.36 * CLOTH_H; //  0.90667
 
-  // Offscreen scratch canvas for bilinear bokeh fallback when ctx.filter is unsupported
-  var dofScratchCanvas = document.createElement('canvas');
-  dofScratchCanvas.width = OUT_W;
-  dofScratchCanvas.height = OUT_H;
-  var dofScratchCtx = dofScratchCanvas.getContext('2d');
+  function getTierIndexForAd(ad) {
+    if (ad < 0.35) return 0;
+    if (ad < 1.45) return 1;
+    if (ad < 2.65) return 2;
+    return 3;
+  }
 
   function resolveFlagImageSrc(code) {
     var map = window.SDF_FLAGS_SVG || {};
@@ -912,6 +1030,7 @@
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(cleaned);
   }
 
+  // Compose 512x256 Power-of-Two ceremonial satin texture (file:/// safe — zero getImageData/toDataURL)
   function composeFlagTextureCanvas(img) {
     var base = document.createElement('canvas');
     base.width = FLAG_TEX_W;
@@ -944,10 +1063,10 @@
     // Reinforced platinum-canvas hoist sleeve + 2 brushed 316L stainless-steel grommets
     var hoistW = 12;
     var sleeveGrad = bctx.createLinearGradient(0, 0, hoistW, 0);
-    sleeveGrad.addColorStop(0.00, '#4E5D70');
+    sleeveGrad.addColorStop(0.00, '#5B697C');
     sleeveGrad.addColorStop(0.35, '#EDF2F8');
-    sleeveGrad.addColorStop(0.75, '#95A4B8');
-    sleeveGrad.addColorStop(1.00, '#404D5E');
+    sleeveGrad.addColorStop(0.75, '#9BA9BC');
+    sleeveGrad.addColorStop(1.00, '#4A5768');
     bctx.fillStyle = sleeveGrad;
     bctx.fillRect(0, 0, hoistW, FLAG_TEX_H);
 
@@ -971,7 +1090,7 @@
     return base;
   }
 
-  // ==================== SHARED OFFSCREEN WEBGL1 BLUE-HOUR SATIN RENDERER ====================
+  // ==================== SHARED OFFSCREEN WEBGL1 ANISOTROPIC SATIN RENDERER ====================
   var sharedGL = null;
 
   function compileShader(gl, type, src) {
@@ -1027,9 +1146,6 @@
         '}'
       ].join('\n');
 
-      // Dual-source Blue-Hour Architectural Lighting:
-      // 1) Upward 3400K ground floodlight radiating from base of mast
-      // 2) Cool cobalt-indigo twilight sky ambient fill + silver-blue Fresnel rim
       var fsSrc = [
         'precision mediump float;',
         'uniform sampler2D uSampler;',
@@ -1041,26 +1157,20 @@
         '  vec4 tex = texture2D(uSampler, vUv);',
         '  vec3 N = normalize(vNormal);',
         '  if (!gl_FrontFacing) N = -N;',
-        '  vec3 L_uplight = normalize(vec3(-0.26, 0.68, 0.68));',
-        '  vec3 L_sky = normalize(vec3(0.32, -0.78, 0.54));',
-        '  vec3 V = normalize(vec3(0.0, -0.08, 0.996));',
-        '  vec3 H_up = normalize(L_uplight + V);',
-        '  float ndUp = max(dot(N, L_uplight), 0.0);',
-        '  float ndSky = max(dot(N, L_sky), 0.0);',
-        '  float ndh = max(dot(N, H_up), 0.0);',
-        '  float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0);',
-        '  float uplightFalloff = mix(0.76, 1.16, vUv.y) * mix(1.12, 0.88, vUv.x);',
-        '  float valleyOcc = clamp(0.84 + vZ * 1.55, 0.60, 1.08);',
+        '  vec3 L_key = normalize(vec3(-0.22, -0.72, 0.66));',
+        '  vec3 L_fill = normalize(vec3(0.52, 0.24, 0.82));',
+        '  vec3 V = normalize(vec3(0.0, -0.10, 0.995));',
+        '  vec3 H = normalize(L_key + V);',
+        '  float ndl = max(dot(N, L_key), 0.0);',
+        '  float ndf = max(dot(N, L_fill), 0.0);',
+        '  float ndh = max(dot(N, H), 0.0);',
+        '  float spec = (pow(ndh, 20.0) * 0.22 + pow(ndh, 5.0) * 0.09) * (1.0 - uDim * 0.80);',
+        '  float valleyOcc = clamp(0.86 + vZ * 1.45, 0.64, 1.06);',
         '  float hoistAO = mix(0.84, 1.0, smoothstep(0.0, 0.14, vUv.x));',
-        '  vec3 warmFill = vec3(1.00, 0.92, 0.80) * (0.44 + 0.50 * ndUp * uplightFalloff);',
-        '  vec3 skyFill = vec3(0.46, 0.64, 0.92) * (0.14 + 0.24 * ndSky);',
-        '  float spec = (pow(ndh, 22.0) * 0.20 + pow(ndh, 6.0) * 0.08) * (1.0 - uDim * 0.75);',
-        '  vec3 rim = vec3(0.62, 0.78, 0.98) * fresnel * 0.14 * (1.0 - uDim * 0.65);',
-        '  vec3 lit = tex.rgb * (warmFill + skyFill) * valleyOcc * hoistAO',
-        '           + vec3(1.00, 0.94, 0.84) * spec * valleyOcc',
-        '           + rim;',
-        '  vec3 twilightTint = vec3(0.07, 0.13, 0.24);',
-        '  lit = mix(lit, twilightTint, uDim * 0.72) * (1.0 - uDim * 0.34);',
+        '  float lum = (0.56 + 0.44 * ndl + 0.14 * ndf) * valleyOcc * hoistAO;',
+        '  vec3 lit = tex.rgb * lum + vec3(1.0, 0.97, 0.91) * spec * valleyOcc;',
+        '  float gray = dot(lit, vec3(0.299, 0.587, 0.114));',
+        '  lit = mix(lit, vec3(gray), uDim * 0.25) * (1.0 - uDim);',
         '  gl_FragColor = vec4(clamp(lit, 0.0, 1.0), tex.a);',
         '}'
       ].join('\n');
@@ -1128,7 +1238,7 @@
     return tex;
   }
 
-  // ==================== 3D VERLET / PBD CLOTH TOPOLOGY & SOLVER ====================
+  // ==================== 3D VERLET / POSITION-BASED DYNAMICS CLOTH TOPOLOGY & SOLVER ====================
   var topologyCache = {};
 
   function getClothTopology(cols, rows) {
@@ -1147,7 +1257,7 @@
         var vi = r * (cols + 1) + c;
         uvs[vi * 2] = c / cols;
         uvs[vi * 2 + 1] = r / rows;
-        invMass[vi] = (c === 0) ? 0.0 : 1.0;
+        invMass[vi] = (c === 0) ? 0.0 : 1.0; // Entire hoist edge locked to 316L steel mast
       }
     }
 
@@ -1162,6 +1272,7 @@
       }
     }
 
+    // Constraints: structural (1.0), diagonal shear (0.82), 2-hop ceremonial duchesse-satin bending (0.48)
     var cA = [];
     var cB = [];
     var cRest = [];
@@ -1247,11 +1358,12 @@
     }
   }
 
-  function stepClothMesh(cloth, dt, tSec, dollyVel, solverIters) {
+  function stepClothMesh(cloth, dt, tSec, camAngVel, solverIters) {
     var topo = cloth.topo;
     var cols = topo.cols;
     var rows = topo.rows;
     var stride = cols + 1;
+    var n = topo.numVerts;
     var pos = cloth.pos;
     var prev = cloth.prev;
     var norm = cloth.norm;
@@ -1262,10 +1374,11 @@
     var dt2 = dtClamped * dtClamped;
     var damping = 0.980;
     var gravityY = 0.06;
-    var velClamped = Math.max(-2.5, Math.min(2.5, dollyVel || 0));
+    var angVelClamped = Math.max(-2.5, Math.min(2.5, camAngVel || 0));
 
     computeClothNormals(cloth);
 
+    // 1. Verlet integration: upright right-facing horizontal breeze, 3D traveling waves & orbit inertia
     for (var r = 0; r <= rows; r++) {
       var vFrac = r / rows;
       for (var c = 0; c <= cols; c++) {
@@ -1286,11 +1399,12 @@
         prev[o + 2] = z;
 
         var uFrac = c / cols;
+        // Smooth horizontal ceremonial breeze + multi-eddy 3D depth ripples
         var ph1 = tSec * 1.45 - uFrac * 4.8 + vFrac * 1.2 + seed;
         var ph2 = tSec * 2.25 - uFrac * 7.4 - vFrac * 1.8 + seed * 1.7;
-        var wx = 0.72 + 0.16 * Math.sin(ph1 * 0.7) + velClamped * 0.14 * uFrac;
+        var wx = 0.72 + 0.16 * Math.sin(ph1 * 0.7) + angVelClamped * 0.16 * uFrac;
         var wy = 0.025 * Math.sin(ph2 * 0.85) - 0.015;
-        var wz = 0.24 * Math.sin(ph1) + 0.14 * Math.cos(ph2) + velClamped * 0.20 * uFrac;
+        var wz = 0.24 * Math.sin(ph1) + 0.14 * Math.cos(ph2) + angVelClamped * 0.24 * uFrac;
 
         var relVx = wx - vx / dtClamped;
         var relVy = wy - vy / dtClamped;
@@ -1302,7 +1416,7 @@
         var dotN = relVx * nx + relVy * ny + relVz * nz;
         var aero = 0.38 * uFrac;
 
-        var ax = nx * dotN * aero + 0.42 * uFrac + velClamped * 0.09 * uFrac;
+        var ax = nx * dotN * aero + 0.42 * uFrac + angVelClamped * 0.10 * uFrac;
         var ay = gravityY + ny * dotN * aero;
         var az = nz * dotN * aero + 0.14 * uFrac * Math.sin(tSec * 1.35 - uFrac * 5.2 + seed);
 
@@ -1312,6 +1426,7 @@
       }
     }
 
+    // 2. Position-Based Dynamics constraint solver + upright horizontal top/bottom carry
     var cCount = topo.cCount;
     var cA = topo.cA;
     var cB = topo.cB;
@@ -1320,6 +1435,7 @@
     var iters = solverIters || 4;
 
     for (var it = 0; it < iters; it++) {
+      // Keep top & bottom edges level facing right while leaving ~4.5% horizontal slack for rich 3D z-waves
       for (var ch = 1; ch <= cols; ch++) {
         var uH = ch / cols;
         var oh = ch * 3;
@@ -1364,6 +1480,7 @@
         pos[ob + 2] -= dzC * corrB;
       }
 
+      // Re-clamp hoist edge strictly onto the 316L steel mast
       for (var rp = 0; rp <= rows; rp++) {
         var op = rp * stride * 3;
         pos[op] = 0;
@@ -1383,6 +1500,7 @@
     var prev = new Float32Array(topo.numVerts * 3);
     var norm = new Float32Array(topo.numVerts * 3);
 
+    // Initial upright right-facing 3D sinusoidal wave seed
     for (var r = 0; r <= rows; r++) {
       var v = r / rows;
       for (var c = 0; c <= cols; c++) {
@@ -1408,6 +1526,7 @@
       seed: seed
     };
 
+    // Pre-relax 55 steps so every flag opens in natural 3D pleated equilibrium at t = 0
     for (var step = 0; step < 55; step++) {
       stepClothMesh(cloth, 0.016, step * 0.016, 0, 4);
     }
@@ -1420,6 +1539,7 @@
     var cols = topo.cols;
     var rows = topo.rows;
     var stride = cols + 1;
+    var pos = cloth.pos;
     var prev = cloth.prev;
     var invMass = topo.invMass;
     var radius = 0.20;
@@ -1463,34 +1583,7 @@
     flagObj.dpr = dpr;
   }
 
-  function blitWithOpticalBokeh(dstCtx, dpr, srcCanvas, srcW, srcH, blurPx) {
-    dstCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    dstCtx.globalCompositeOperation = 'source-over';
-    dstCtx.globalAlpha = 1;
-    dstCtx.clearRect(0, 0, OUT_W, OUT_H);
-
-    if (blurPx <= 0.05) {
-      if (typeof dstCtx.filter === 'string') dstCtx.filter = 'none';
-      dstCtx.drawImage(srcCanvas, 0, 0, srcW, srcH, 0, 0, OUT_W, OUT_H);
-      return;
-    }
-
-    if (typeof dstCtx.filter === 'string') {
-      dstCtx.filter = 'blur(' + blurPx.toFixed(1) + 'px)';
-      dstCtx.drawImage(srcCanvas, 0, 0, srcW, srcH, 0, 0, OUT_W, OUT_H);
-      dstCtx.filter = 'none';
-    } else {
-      // Hardware-bilinear downscale/upscale fallback
-      var scale = Math.max(0.24, 1 / (1 + blurPx * 0.42));
-      var dw = Math.max(24, Math.round(OUT_W * scale));
-      var dh = Math.max(18, Math.round(OUT_H * scale));
-      dofScratchCtx.clearRect(0, 0, OUT_W, OUT_H);
-      dofScratchCtx.drawImage(srcCanvas, 0, 0, srcW, srcH, 0, 0, dw, dh);
-      dstCtx.drawImage(dofScratchCanvas, 0, 0, dw, dh, 0, 0, OUT_W, OUT_H);
-    }
-  }
-
-  function renderFlagMeshWebGL(flagObj, cloth, dimVal, blurPx) {
+  function renderFlagMeshWebGL(flagObj, cloth, dimVal) {
     var sgl = initSharedFlagWebGL();
     if (!sgl || !flagObj.glTex) return false;
     var gl = sgl.gl;
@@ -1528,12 +1621,22 @@
 
     gl.drawElements(gl.TRIANGLES, topo.indices.length, gl.UNSIGNED_SHORT, 0);
 
-    blitWithOpticalBokeh(flagObj.ctx, flagObj.dpr, sgl.canvas, GL_W, GL_H, blurPx);
+    var ctx = flagObj.ctx;
+    var dpr = flagObj.dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    ctx.clearRect(0, 0, OUT_W, OUT_H);
+
+    ctx.drawImage(sgl.canvas, 0, 0, GL_W, GL_H, 0, 0, OUT_W, OUT_H);
     return true;
   }
 
-  function renderFlagMesh2DFallback(flagObj, cloth, dimVal, blurPx) {
+  // Clean 2D projected-quad fallback if WebGL1 is unavailable
+  function renderFlagMesh2DFallback(flagObj, cloth, dimVal) {
     if (!flagObj.texCanvas) return;
+    var ctx = flagObj.ctx;
+    var dpr = flagObj.dpr;
     var topo = cloth.topo;
     var cols = topo.cols;
     var rows = topo.rows;
@@ -1542,10 +1645,10 @@
     var norm = cloth.norm;
     var src = flagObj.texCanvas;
 
-    dofScratchCtx.setTransform(1, 0, 0, 1, 0, 0);
-    dofScratchCtx.globalCompositeOperation = 'source-over';
-    dofScratchCtx.globalAlpha = 1;
-    dofScratchCtx.clearRect(0, 0, OUT_W, OUT_H);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    ctx.clearRect(0, 0, OUT_W, OUT_H);
 
     function proj2D(idx) {
       var o = idx * 3;
@@ -1555,7 +1658,8 @@
       var py = 0.3333333 + (pos[o + 1] - 0.3333333) * persp;
       return {
         x: ((px - VIEW_X_MIN) / VIEW_X_SPAN) * OUT_W,
-        y: ((py - VIEW_Y_MIN) / VIEW_Y_SPAN) * OUT_H
+        y: ((py - VIEW_Y_MIN) / VIEW_Y_SPAN) * OUT_H,
+        z: z
       };
     }
 
@@ -1564,52 +1668,50 @@
     for (var r = 0; r < rows; r++) {
       for (var c = 0; c < cols; c++) {
         var i0 = r * stride + c;
+        var i1 = i0 + 1;
+        var i2 = i0 + stride;
+        var i3 = i2 + 1;
         var p0 = proj2D(i0);
-        var p1 = proj2D(i0 + 1);
-        var p2 = proj2D(i0 + stride);
-        var p3 = proj2D(i0 + stride + 1);
+        var p1 = proj2D(i1);
+        var p2 = proj2D(i2);
+        var p3 = proj2D(i3);
 
         var minX = Math.min(p0.x, p1.x, p2.x, p3.x);
         var minY = Math.min(p0.y, p1.y, p2.y, p3.y);
         var maxX = Math.max(p0.x, p1.x, p2.x, p3.x);
         var maxY = Math.max(p0.y, p1.y, p2.y, p3.y);
-        dofScratchCtx.drawImage(src, c * sw, r * sh, sw, sh, minX, minY, Math.max(1, maxX - minX + 0.6), Math.max(1, maxY - minY + 0.6));
+        ctx.drawImage(src, c * sw, r * sh, sw, sh, minX, minY, Math.max(1, maxX - minX + 0.6), Math.max(1, maxY - minY + 0.6));
 
         var nz = norm[i0 * 3 + 2];
         var ny = norm[i0 * 3 + 1];
-        var shade = ny * 0.45 + nz * 0.55;
+        var shade = -ny * 0.55 + nz * 0.45;
         if (shade < 0.35) {
-          dofScratchCtx.fillStyle = 'rgba(6, 14, 28, ' + Math.min(0.40, (0.35 - shade) * 0.60).toFixed(2) + ')';
-          dofScratchCtx.fillRect(minX, minY, Math.max(1, maxX - minX + 0.6), Math.max(1, maxY - minY + 0.6));
+          ctx.fillStyle = 'rgba(6, 12, 24, ' + Math.min(0.42, (0.35 - shade) * 0.65).toFixed(2) + ')';
+          ctx.fillRect(minX, minY, Math.max(1, maxX - minX + 0.6), Math.max(1, maxY - minY + 0.6));
         }
       }
     }
 
     if (dimVal > 0) {
-      dofScratchCtx.globalCompositeOperation = 'source-atop';
-      dofScratchCtx.fillStyle = 'rgba(12, 24, 46, ' + dimVal.toFixed(3) + ')';
-      dofScratchCtx.fillRect(0, 0, OUT_W, OUT_H);
-      dofScratchCtx.globalCompositeOperation = 'source-over';
+      ctx.globalCompositeOperation = 'source-atop';
+      ctx.fillStyle = 'rgba(0, 0, 0, ' + dimVal.toFixed(3) + ')';
+      ctx.fillRect(0, 0, OUT_W, OUT_H);
+      ctx.globalCompositeOperation = 'source-over';
     }
-
-    blitWithOpticalBokeh(flagObj.ctx, flagObj.dpr, dofScratchCanvas, OUT_W, OUT_H, blurPx);
   }
 
-  function drawFlag(flagObj, tSec, focalDist, staticReduced, dt, dollyVel, solverIters) {
+  function drawFlag(flagObj, tSec, ad, staticReduced, dt, camAngVel, solverIters) {
     if (!flagObj.ready || !flagObj.cloth) return;
     if (!staticReduced && dt > 0) {
-      stepClothMesh(flagObj.cloth, dt, tSec, dollyVel || 0, solverIters || 4);
+      stepClothMesh(flagObj.cloth, dt, tSec, camAngVel || 0, solverIters || 4);
     }
 
-    var tier = getTierForFocalDist(focalDist);
-    var dimVal = getTwilightAttenuation(focalDist);
-    var blurPx = FLAG_BOKEH_PX[tier];
-
-    if (!renderFlagMeshWebGL(flagObj, flagObj.cloth, dimVal, blurPx)) {
-      renderFlagMesh2DFallback(flagObj, flagObj.cloth, dimVal, blurPx);
+    var dimVal = getFlagDim(ad);
+    if (!renderFlagMeshWebGL(flagObj, flagObj.cloth, dimVal)) {
+      renderFlagMesh2DFallback(flagObj, flagObj.cloth, dimVal);
     }
 
-    flagObj.lastTier = tier;
+    flagObj.lastTier = getTierIndexForAd(ad);
     flagObj.drawnOnce = true;
   }
 
@@ -1619,17 +1721,17 @@
     var st = document.createElement('style');
     st.id = 'sdf-hall-stage-fallback-css';
     st.textContent = [
-      '.flagpole-assembly{position:absolute;left:0;top:0;width:0;height:470px;overflow:visible;will-change:transform,opacity;cursor:pointer;}',
-      '.pole-hardware-group{position:absolute;inset:0;pointer-events:none;}',
+      '.flagpole-assembly{position:absolute;left:0;top:0;width:0;height:470px;overflow:visible;will-change:transform;cursor:pointer;}',
+      '.pole-hardware-group{position:absolute;inset:0;pointer-events:none;will-change:opacity;}',
       '.pole-canvas{position:absolute;display:block;pointer-events:auto;z-index:6;}',
-      '.flag-fabric-wrap{position:absolute;left:3px;top:16px;width:140px;height:94px;z-index:7;overflow:visible;pointer-events:auto;}',
-      '.flagpole-assembly.is-center .flag-fabric-wrap{filter:drop-shadow(0 14px 24px rgba(2,7,18,0.56));}',
+      '.flag-fabric-wrap{position:absolute;left:3px;top:16px;width:140px;height:94px;z-index:7;overflow:visible;pointer-events:auto;will-change:opacity;}',
+      '.flagpole-assembly.is-center .flag-fabric-wrap{filter:drop-shadow(0 12px 22px rgba(2,7,16,0.52));}',
       '.flag-canvas{position:absolute;left:-6%;top:-18%;width:116%;height:136%;display:block;pointer-events:none;}'
     ].join('\n');
     document.head.appendChild(st);
   }
 
-  // ==================== BUILD 19 AVENUE FLAGPOLES ====================
+  // ==================== BUILD 12 INDOOR CEREMONIAL FLAGPOLES ====================
   function buildFlagpoles() {
     if (!viewportEl) return;
     viewportEl.innerHTML = '';
@@ -1667,9 +1769,9 @@
           poleCtx: poleCtx,
           lastPoleTier: -1,
           flagWrap: el.querySelector('.flag-fabric-wrap'),
-          cachedFocalDist: 0,
-          cachedVisible: true
+          cachedAd: 0
         };
+
 
         var flagCanvas = el.querySelector('.flag-canvas');
         var flagCtx = flagCanvas.getContext('2d');
@@ -1697,7 +1799,8 @@
           flagObj.texCanvas = composeFlagTextureCanvas(img);
           flagObj.glTex = createWebGLFlagTexture(flagObj.texCanvas);
           flagObj.ready = true;
-          drawFlag(flagObj, prefersReducedMotion ? 0 : performance.now() / 1000, refs.cachedFocalDist || 0, prefersReducedMotion, 0, 0, 4);
+          var adInit = refs.cachedAd || 0;
+          drawFlag(flagObj, prefersReducedMotion ? 0 : performance.now() / 1000, adInit, prefersReducedMotion, 0, 0, 4);
         }
 
         img.onload = initFlagTextures;
@@ -1706,6 +1809,7 @@
           initFlagTextures();
         }
 
+        // Measured pointer hover ripple across nearby 3D cloth vertices
         refs.flagWrap.addEventListener('pointermove', function (ev) {
           if (isDragging || prefersReducedMotion || !flagObj.cloth) return;
           var rect = refs.flagWrap.getBoundingClientRect();
@@ -1823,10 +1927,11 @@
     var nowSec = ts / 1000;
 
     if (introSweep.external) {
-      // Driven externally via setIntroProgress(p)
+      // Driven synchronously by ui-app.js single 8.000s master rAF clock via setIntroProgress(p)
     } else if (introSweep.active) {
       var elapsed = ts - introSweep.startTime;
       var p = Math.max(0, Math.min(1, elapsed / introSweep.duration));
+      // Silky ceremonial cubic-quintic ease-out landing on BIH (0)
       var eased = 1 - Math.pow(1 - p, 3.25);
       currentPos = introSweep.fromPos + (introSweep.toPos - introSweep.fromPos) * eased;
       targetPos = currentPos;
@@ -1840,7 +1945,7 @@
     } else {
       var diff = targetPos - currentPos;
       if (Math.abs(diff) > 0.0004) {
-        currentPos += diff * (isDragging ? 0.28 : 0.11);
+        currentPos += diff * (isDragging ? 0.28 : 0.105);
       } else if (!isDragging && currentPos !== targetPos) {
         currentPos = targetPos;
       }
@@ -1849,8 +1954,10 @@
     var dims = getStageDimensions();
     var sw = dims.sw;
     var sh = dims.sh;
-    var dollyVel = isNaN(prevPosForPhysics) ? 0 : (currentPos - prevPosForPhysics) / dt;
-    prevPosForPhysics = currentPos;
+    updateDossierShift(sw);
+    var camAngle = getCamAngle();
+    var camAngVel = isNaN(prevCamAngleForPhysics) ? 0 : (camAngle - prevCamAngleForPhysics) / dt;
+    prevCamAngleForPhysics = camAngle;
     var activeIdx = getNormalizedIndex(Math.round(currentPos));
     var canRenderActive = chamberOpen && !document.hidden;
     var needsAnyInitialFlagPaint = false;
@@ -1867,66 +1974,39 @@
     var layoutChanged =
       !initialPrepaintDone ||
       plazaDirty ||
-      isNaN(lastLayoutPos) ||
-      Math.abs(currentPos - lastLayoutPos) > 0.00005 ||
+      isNaN(lastLayoutCamAngle) ||
+      Math.abs(camAngle - lastLayoutCamAngle) > 0.00005 ||
       sw !== lastLayoutSw ||
       sh !== lastLayoutSh;
 
     if (layoutChanged && (canRenderActive || !initialPrepaintDone)) {
-      lastLayoutPos = currentPos;
+      lastLayoutCamAngle = camAngle;
       lastLayoutSw = sw;
       lastLayoutSh = sh;
 
-      syncPhotoParallax(currentPos, sw);
-      renderPlazaScene(currentPos, sw, sh);
+      renderPlazaScene(camAngle, sw, sh);
 
-      var cam = getCamParams(sw, sh);
-      var pFocus = projectAvenue(0, 0, 0, sw, sh, cam);
-      var zcFocus = pFocus.zc;
+      var angleStep = TWO_PI / total;
 
       for (var idx = 0; idx < total; idx++) {
         var ref = poleRefs[idx];
         if (!ref) continue;
         var el = ref.el;
 
-        // Periodic straight-avenue boulevard offset d in [-total/2, +total/2]
         var d = idx - currentPos;
         d = ((d % total) + total + total / 2) % total - total / 2;
+        var ad = Math.abs(d);
+        ref.cachedAd = ad;
 
-        // Smooth frustum edge visibility & opacity fade (zero overlap with bottom-left cinema title)
-        var edgeOpacity = 1;
-        if (d < -1.45) {
-          edgeOpacity = Math.max(0, 1 - (-1.45 - d) / 0.68);
-        } else if (d > 6.6) {
-          edgeOpacity = Math.max(0, 1 - (d - 6.6) / 1.9);
-        }
+        var theta = idx * angleStep;
+        var wx = R * Math.sin(theta);
+        var wz = R * Math.cos(theta);
 
-        if (edgeOpacity <= 0.01) {
-          ref.cachedVisible = false;
-          el.style.visibility = 'hidden';
-          el.style.opacity = '0';
-          continue;
-        }
-
-        var sMeters = d * S_pole;
-        var pBase = projectAvenue(sMeters, 0, 0, sw, sh, cam);
-        var pTop = projectAvenue(sMeters, H_pole, 0, sw, sh, cam);
-
-        if (!pBase.inFront || pBase.sx < -260 || pBase.sx > sw + 220) {
-          ref.cachedVisible = false;
-          el.style.visibility = 'hidden';
-          el.style.opacity = '0';
-          continue;
-        }
-
-        ref.cachedVisible = true;
-        var focalDist = Math.abs(pBase.zc - zcFocus);
-        ref.cachedFocalDist = focalDist;
+        var pBase = project(wx, 0, wz, sw, sh, camAngle);
+        var pTop = project(wx, H_pole, wz, sw, sh, camAngle);
 
         var polePxH = Math.max(40, pBase.sy - pTop.sy);
 
-        el.style.visibility = 'visible';
-        el.style.opacity = edgeOpacity.toFixed(3);
         el.style.height = polePxH.toFixed(1) + 'px';
         el.style.transform = 'translate3d(' + pBase.sx.toFixed(2) + 'px, ' + pTop.sy.toFixed(2) + 'px, 0)';
         el.style.zIndex = String(Math.round(5000 - pBase.zc * 100));
@@ -1941,7 +2021,7 @@
         ref.poleCanvas.style.left = spriteLeft.toFixed(2) + 'px';
         ref.poleCanvas.style.top = spriteTop.toFixed(2) + 'px';
 
-        var poleTier = getTierForFocalDist(focalDist);
+        var poleTier = getTierIndexForAd(ad);
         if (poleTier !== ref.lastPoleTier) {
           ref.poleCtx.clearRect(0, 0, POLE_SPRITE_W, POLE_SPRITE_H);
           ref.poleCtx.drawImage(POLE_MASTER_TIERS[poleTier], 0, 0);
@@ -1949,8 +2029,8 @@
         }
 
         var sSprite = polePxH / POLE_LEN;
-        // Uniform ceremonial diagonal orientation along the straight boulevard
-        var foreshorten = 0.94;
+        var relAngle = theta - camAngle;
+        var foreshorten = 0.74 + 0.26 * Math.abs(Math.cos(relAngle * 0.55));
         var flagCssW = W_flag * pTop.scale * foreshorten;
         var flagCssH = H_flag * pTop.scale;
         var flagLeft = 6.8 * (spriteCssW / POLE_SPRITE_W);
@@ -1961,37 +2041,36 @@
         ref.flagWrap.style.width = flagCssW.toFixed(1) + 'px';
         ref.flagWrap.style.height = flagCssH.toFixed(1) + 'px';
 
-        if (Math.abs(d) < 0.14) {
+        if (ad < 0.08) {
           el.classList.add('is-center');
         } else {
           el.classList.remove('is-center');
         }
+
       }
     }
 
-    // Distance-tiered 3D Verlet cloth simulation & WebGL1 optical-bokeh rendering
+    // Distance-tiered 3D Verlet cloth simulation & WebGL1 rendering (60fps front, 30fps flank, 15fps back)
     if (shouldDrawCanvases) {
       var isCompact = sw < 768;
       for (var fIdx = 0; fIdx < total; fIdx++) {
         var flagObj = flagRenderers[fIdx];
-        var refObj = poleRefs[fIdx];
         if (!flagObj || !flagObj.ready) continue;
-        if (refObj && !refObj.cachedVisible && flagObj.drawnOnce) continue;
-
-        var focalDistNow = refObj ? refObj.cachedFocalDist : 0;
-        var neededTier = getTierForFocalDist(focalDistNow);
+        var adNow = poleRefs[fIdx] ? poleRefs[fIdx].cachedAd : 0;
+        var neededTier = getTierIndexForAd(adNow);
         var tierChanged = neededTier !== flagObj.lastTier;
 
         if (prefersReducedMotion || !canRenderActive) {
           if (!flagObj.drawnOnce || tierChanged) {
-            drawFlag(flagObj, 0, focalDistNow, true, 0, 0, 3);
+            drawFlag(flagObj, 0, adNow, true, 0, 0, 3);
           }
         } else {
-          var stepStride = neededTier === 0 ? 1 : (neededTier === 1 ? 1 : (neededTier === 2 ? 2 : 4));
+          var adNorm = adNow * (12 / total);
+          var stepStride = adNorm < 1.65 ? 1 : (adNorm < 3.1 ? 2 : 4);
           if (!flagObj.drawnOnce || tierChanged || (frameCount + fIdx) % stepStride === 0) {
             var effDt = Math.min(0.032, dt * stepStride);
-            var iters = (!isCompact && neededTier <= 1) ? 4 : 3;
-            drawFlag(flagObj, nowSec, focalDistNow, false, effDt, dollyVel, iters);
+            var iters = (!isCompact && adNorm < 1.65) ? 4 : 3;
+            drawFlag(flagObj, nowSec, adNow, false, effDt, camAngVel, iters);
           }
         }
       }
@@ -2016,7 +2095,6 @@
     }
     var openSelectors = [
       '.fihrist-overlay.is-open',
-      '.delegation-chamber.is-folio-open',
       '[data-overlay-open="true"]'
     ];
     for (var i = 0; i < openSelectors.length; i++) {
@@ -2029,11 +2107,11 @@
     var dragSurface = viewportEl || heroStageEl;
     if (!dragSurface) return;
 
-    // 1. Pointer / Touch Horizontal Dolly Drag along Flag Avenue
+    // 1. Pointer / Touch Horizontal Orbit Drag inside Flag Chamber
     dragSurface.addEventListener('pointerdown', function (e) {
       if (!chamberOpen) return;
       if (e.button !== undefined && e.button !== 0) return;
-      if (e.target && e.target.closest && e.target.closest('button, a, input, textarea, select, .chamber-topbar, .chamber-cinema-strip, .chamber-dossier-folio, .chamber-folio-backdrop')) {
+      if (e.target && e.target.closest && e.target.closest('button, a, input, textarea, select, .chamber-topbar, .chamber-dossier-panel, .chamber-bottom-bar')) {
         return;
       }
       cancelIntroSweep(true);
@@ -2056,6 +2134,7 @@
 
       if (!dragLockedHorizontal) {
         if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+          // User is scrolling vertically on touch screen — release horizontal drag cleanly
           isDragging = false;
           activePointerId = null;
           targetPos = Math.round(currentPos);
@@ -2087,16 +2166,16 @@
     window.addEventListener('pointerup', endPointerDrag);
     window.addEventListener('pointercancel', endPointerDrag);
 
-    // 2. Horizontal Wheel / Trackpad Dolly along Flag Avenue
+    // 2. Horizontal Wheel / Trackpad Pan inside Flag Chamber
     var wheelLock = false;
-    dragSurface.addEventListener('wheel', function (e) {
-      if (!chamberOpen || isOverlayOrFormBlocking()) return;
-      var primaryDelta = Math.abs(e.deltaX) >= Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-      if (Math.abs(primaryDelta) > 10) {
+    var wheelTarget = dragSurface;
+    wheelTarget.addEventListener('wheel', function (e) {
+      if (!chamberOpen) return;
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 8) {
         e.preventDefault();
         if (wheelLock) return;
         cancelIntroSweep(true);
-        targetPos = Math.round(targetPos) + (primaryDelta > 0 ? 1 : -1);
+        targetPos = Math.round(targetPos) + (e.deltaX > 0 ? 1 : -1);
         wheelLock = true;
         setTimeout(function () {
           wheelLock = false;
@@ -2118,7 +2197,18 @@
       }
     });
 
-    // 4. Debounced Resize Handler
+    // 4. IntersectionObserver fallback (chamber lifecycle governs active GPU rendering)
+    if ('IntersectionObserver' in window && heroStageEl) {
+      var heroObserver = new IntersectionObserver(function (entries) {
+        for (var i = 0; i < entries.length; i++) {
+          heroVisible = entries[i].intersectionRatio >= 0.45;
+          heroIntersecting = entries[i].isIntersecting;
+        }
+      }, { threshold: [0, 0.45, 1] });
+      heroObserver.observe(heroStageEl);
+    }
+
+    // 5. Debounced Resize Handler
     var resizeTimer = 0;
     window.addEventListener('resize', function () {
       clearTimeout(resizeTimer);
@@ -2129,21 +2219,19 @@
         for (var i = 0; i < flagRenderers.length; i++) {
           sizeFlagCanvas(flagRenderers[i]);
           if (flagRenderers[i].ready) {
-            drawFlag(flagRenderers[i], tSec, poleRefs[i] ? poleRefs[i].cachedFocalDist : 0, prefersReducedMotion, 0, 0, 3);
+            drawFlag(flagRenderers[i], tSec, poleRefs[i] ? poleRefs[i].cachedAd : 0, prefersReducedMotion, 0, 0, 3);
           }
         }
       }, 120);
     });
 
-    // 5. Reduced Motion Preference Live Listener
+    // 6. Reduced Motion Preference Live Listener
     if (reducedMotionQuery && typeof reducedMotionQuery.addEventListener === 'function') {
       reducedMotionQuery.addEventListener('change', function (ev) {
         prefersReducedMotion = !!ev.matches;
-        plazaDirty = true;
-        lastLayoutSw = 0;
         for (var i = 0; i < flagRenderers.length; i++) {
           if (flagRenderers[i].ready) {
-            drawFlag(flagRenderers[i], 0, poleRefs[i] ? poleRefs[i].cachedFocalDist : 0, prefersReducedMotion, 0, 0, 3);
+            drawFlag(flagRenderers[i], 0, poleRefs[i] ? poleRefs[i].cachedAd : 0, prefersReducedMotion, 0, 0, 3);
           }
         }
       });
@@ -2157,7 +2245,6 @@
     plazaCanvas = document.getElementById('plazaCanvas');
     viewportEl = document.getElementById('flagRingViewport');
     heroStageEl = document.getElementById('delegationChamber') || document.getElementById('heroStage') || (viewportEl ? viewportEl.parentElement : null);
-    photoLayerEl = document.getElementById('chamberPhotoLayer');
 
     if (!plazaCanvas || !viewportEl) {
       return api;
@@ -2228,6 +2315,7 @@
       return;
     }
 
+    // Sweep ~125 degrees across the ceremonial arc and land gracefully on BIH (index 0)
     var destRound = Math.round(targetPos / total) * total;
     var sweepSpan = Math.min(6.5, total * 0.35);
     introSweep.fromPos = destRound + sweepSpan;
@@ -2272,7 +2360,7 @@
       lastLayoutSw = 0;
       if (withGlide && !prefersReducedMotion) {
         var dest = Math.round(targetPos);
-        currentPos = dest + 1.25;
+        currentPos = dest + 1.35;
         targetPos = dest;
       }
     }
@@ -2289,15 +2377,15 @@
     getActiveCode: getActiveCode,
     playIntroSweep: playIntroSweep,
     setIntroProgress: setIntroProgress,
-    S_pole: S_pole,
-    AVE_ANGLE: AVE_ANGLE,
+    // Analytical 3D camera inspection properties
+    R: R,
+    R_plaza: R_plaza,
     H_pole: H_pole,
     W_flag: W_flag,
     H_flag: H_flag,
     getCamAngle: getCamAngle,
     getCamParams: getCamParams,
-    project: project,
-    projectAvenue: projectAvenue
+    project: project
   };
 
   window.SDF3DCamera = api;

@@ -48,10 +48,8 @@
       },
       chamber: {
         pullLabel: 'Delegations',
-        title: 'Delegation Flag Avenue',
+        title: 'Delegation Flag Chamber',
         closeBtn: 'Return to Hall',
-        openDossierBtn: 'Open Dossier',
-        photoCredit: 'Photo: ZhaoFJx · CC BY-SA 4.0',
         dragHint: 'Drag · Scroll · Arrow Keys'
       },
       /* missionText and visionText: "[draft|agreed]" is swapped on scroll by js/home-motion.js */
@@ -371,10 +369,8 @@
       },
       chamber: {
         pullLabel: 'Delegacije',
-        title: 'Avenija zastava delegacija',
+        title: 'Dvorana zastava delegacija',
         closeBtn: 'Povratak u dvoranu',
-        openDossierBtn: 'Otvori dosje',
-        photoCredit: 'Foto: ZhaoFJx · CC BY-SA 4.0',
         dragHint: 'Povuci · Pomjeri · Strelice'
       },
       home: {
@@ -693,10 +689,8 @@
       },
       chamber: {
         pullLabel: 'Delegasyonlar',
-        title: 'Delegasyon Bayraklar Caddesi',
+        title: 'Delegasyon Bayrak Galerisi',
         closeBtn: 'Salona Dön',
-        openDossierBtn: 'Dosyayı Aç',
-        photoCredit: 'Fotoğraf: ZhaoFJx · CC BY-SA 4.0',
         dragHint: 'Sürükle · Kaydır · Ok Tuşları'
       },
       home: {

@@ -18,7 +18,6 @@
     activeCode: 'BIH',
     activeIndex: 0,
     drawerOpen: false,
-    folioOpen: false,
     drawerCode: 'BIH',
     drawerCommittee: 'foreign',
     fihristOpen: false,
@@ -258,12 +257,12 @@
     renderPodiumConsole();
     renderDelegationDrawerContent();
     if (changed && state.drawerOpen) {
-      var dossierBody = document.getElementById('dossierContent');
+      var dossierBody = document.querySelector('.chamber-dossier-body');
       if (dossierBody) {
         dossierBody.scrollTop = 0;
-        if (state.folioOpen) triggerSoftFade(dossierBody);
+        triggerSoftFade(dossierBody);
       }
-      triggerSoftFade(document.querySelector('.cinema-title-stack'));
+      triggerSoftFade(document.querySelector('.chamber-orbit-bar .podium-identity'));
     }
   }
 
@@ -348,7 +347,7 @@
     if (roleEl) roleEl.textContent = del.roleTag || '';
     if (titleEl) titleEl.textContent = del.name || code;
     if (officialEl) officialEl.textContent = del.officialName || del.name || code;
-    if (capEl) capEl.textContent = del.capital || '-';
+    if (capEl) capEl.textContent = del.capital || '—';
     if (statusBadgeEl) statusBadgeEl.textContent = del.statusBadge || '';
     if (nexusEl) nexusEl.textContent = del.nexus || '';
     if (statusDetailEl) statusDetailEl.textContent = del.statusDetail || '';
@@ -384,32 +383,16 @@
     }
   }
 
-  function openDossierFolio() {
+  /* js/hall-stage.js watches this class and re-centres the flag ring in the free area */
+  function setDossierCollapsed(collapsed) {
     var chamber = document.getElementById('delegationChamber');
-    var folio = document.getElementById('chamberDossierFolio');
-    var folioBackdrop = document.getElementById('chamberDossierBackdrop');
-    state.folioOpen = true;
-    renderDelegationDrawerContent();
-    if (chamber) chamber.classList.add('is-folio-open');
-    if (folio) folio.setAttribute('aria-hidden', 'false');
-    if (folioBackdrop) folioBackdrop.setAttribute('aria-hidden', 'false');
-    var dossierBody = document.getElementById('dossierContent');
-    if (dossierBody) dossierBody.scrollTop = 0;
-  }
-
-  function closeDossierFolio() {
-    var chamber = document.getElementById('delegationChamber');
-    var folio = document.getElementById('chamberDossierFolio');
-    var folioBackdrop = document.getElementById('chamberDossierBackdrop');
-    state.folioOpen = false;
-    if (chamber) chamber.classList.remove('is-folio-open');
-    if (folio) folio.setAttribute('aria-hidden', 'true');
-    if (folioBackdrop) folioBackdrop.setAttribute('aria-hidden', 'true');
+    var btn = document.getElementById('toggleDossierCardBtn');
+    if (chamber) chamber.classList.toggle('is-dossier-collapsed', collapsed);
+    if (btn) btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
   }
 
   function openDelegationChamber(code, withGlide) {
     clearChamberDragInlineStyles();
-    closeDossierFolio();
     if (code) {
       state.activeCode = code;
       state.drawerCode = code;
@@ -450,7 +433,6 @@
 
   function closeDelegationChamber() {
     clearChamberDragInlineStyles();
-    closeDossierFolio();
     var chamber = document.getElementById('delegationChamber');
     var backdrop = document.getElementById('chamberBackdrop');
     var pullTab = document.getElementById('chamberPullTab');
@@ -1119,18 +1101,17 @@
     }
     bindPullTabPhysics();
 
-    /* Chamber Close & Slide-Over Editorial Protocol Folio */
+    /* Chamber Close, Compact Dossier Collapse Toggle & Apply CTA */
     var closeChamberBtn = document.getElementById('closeChamberBtn');
     if (closeChamberBtn) closeChamberBtn.addEventListener('click', closeDelegationChamber);
 
-    var openDossierBtn = document.getElementById('openDossierBtn');
-    if (openDossierBtn) openDossierBtn.addEventListener('click', openDossierFolio);
-
-    var closeDossierFolioBtn = document.getElementById('closeDossierFolioBtn');
-    if (closeDossierFolioBtn) closeDossierFolioBtn.addEventListener('click', closeDossierFolio);
-
-    var chamberDossierBackdrop = document.getElementById('chamberDossierBackdrop');
-    if (chamberDossierBackdrop) chamberDossierBackdrop.addEventListener('click', closeDossierFolio);
+    var toggleDossierBtn = document.getElementById('toggleDossierCardBtn');
+    if (toggleDossierBtn) {
+      toggleDossierBtn.addEventListener('click', function () {
+        var chamber = document.getElementById('delegationChamber');
+        setDossierCollapsed(!(chamber && chamber.classList.contains('is-dossier-collapsed')));
+      });
+    }
 
     var chamberBackdrop = document.getElementById('chamberBackdrop');
     if (chamberBackdrop) chamberBackdrop.addEventListener('click', closeDelegationChamber);
@@ -1170,10 +1151,6 @@
           finishProtocolIntro();
           return;
         }
-        if (state.folioOpen) {
-          closeDossierFolio();
-          return;
-        }
         if (state.drawerOpen) {
           closeDelegationDrawer();
           return;
@@ -1196,8 +1173,8 @@
       var detail = (e && e.detail) || {};
       var code = detail.code || state.activeCode || 'BIH';
       setActiveCountryByCode(code, detail.index);
+      setDossierCollapsed(false);
       if (!state.drawerOpen) openDelegationDrawer(code);
-      openDossierFolio();
     });
 
     global.addEventListener('sdf:introcomplete', function () {
