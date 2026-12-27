@@ -1366,7 +1366,7 @@ body.is-modal-open .chamber-pull-tab:not(.is-dragging) {
   position: fixed;
   inset: 0;
   z-index: 75;
-  background: linear-gradient(180deg, #8AB4DF 0%, #C9DCEF 45%, #E1DFD8 55%, #D9D4C9 100%);
+  background: var(--sdf-void);
   transform: translate3d(-100%, 0, 0);
   visibility: hidden;
   pointer-events: none;
@@ -1387,8 +1387,8 @@ body.is-modal-open .chamber-pull-tab:not(.is-dragging) {
   transition: none !important;
 }
 
-/* Authentic United Nations Palais des Nations (Geneva) Upper-Horizon Panorama Vista.
-   js/hall-stage.js dynamically locks height to terraceY + 6px above the 3D travertine terrace. */
+/* Palais des Nations at dusk: the daylight photo is tinted here.
+   js/hall-stage.js sets the height so that it ends where the floor begins. */
 .chamber-rotunda-bg {
   position: absolute;
   top: 0;
@@ -1398,27 +1398,17 @@ body.is-modal-open .chamber-pull-tab:not(.is-dragging) {
   overflow: hidden;
   z-index: 1;
   pointer-events: none;
-  background-color: #9EC0E4;
-  background-image: url('../assets/un-palais-vista.jpg');
-  background-repeat: no-repeat;
-  background-size: cover;
-  background-position: 50% bottom;
+  background:
+    linear-gradient(180deg, #33507A 0%, #5F7A9C 42%, #C9A08A 70%, #8A8088 100%),
+    url('../assets/un-palais-vista.jpg') 50% 100% / cover no-repeat;
+  background-blend-mode: multiply;
 }
 
-/* Subtle top-bar readability scrim + sunlit lower-horizon feather into 3D travertine terrace */
 .chamber-rotunda-bg::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    180deg,
-    rgba(19, 35, 58, 0.44) 0%,
-    rgba(19, 35, 58, 0.12) 18%,
-    rgba(232, 240, 250, 0) 36%,
-    rgba(226, 224, 217, 0) 86%,
-    rgba(226, 224, 217, 0.45) 95%,
-    rgba(225, 222, 214, 0.88) 100%
-  );
+  background: linear-gradient(180deg, rgba(22, 37, 60, 0.6) 0%, rgba(22, 37, 60, 0.1) 40%, rgba(22, 37, 60, 0.12) 72%, var(--sdf-void) 100%);
 }
 
 .chamber-stage-area {
@@ -1487,7 +1477,7 @@ body.is-modal-open .chamber-pull-tab:not(.is-dragging) {
   height: 48px;
   padding: 0 0.25rem;
   border-radius: var(--radius-pill);
-  background: var(--sdf-canvas);
+  background: var(--sdf-surface-elevated);
   box-shadow: 0 8px 22px rgba(4, 10, 20, 0.28);
   display: inline-flex;
   align-items: center;
@@ -1497,7 +1487,7 @@ body.is-modal-open .chamber-pull-tab:not(.is-dragging) {
 .chamber-close-btn {
   min-height: 48px;
   padding: 0 1.3rem;
-  background: var(--sdf-canvas);
+  background: var(--sdf-surface-elevated);
   border-color: transparent;
 }
 
@@ -1522,7 +1512,7 @@ body.is-modal-open .chamber-pull-tab:not(.is-dragging) {
   width: 100%;
   height: 100%;
   border-radius: var(--radius-card);
-  background: var(--sdf-canvas);
+  background: var(--sdf-surface);
   box-shadow: 0 18px 44px rgba(4, 10, 20, 0.34);
   display: flex;
   flex-direction: column;
@@ -1769,7 +1759,7 @@ body.is-modal-open .chamber-pull-tab:not(.is-dragging) {
 .chamber-drag-hint {
   padding: 0.6rem 1.1rem;
   border-radius: var(--radius-pill);
-  background: var(--sdf-canvas);
+  background: var(--sdf-surface-elevated);
   color: var(--sdf-ivory);
   font-size: 0.875rem;
   font-weight: 500;

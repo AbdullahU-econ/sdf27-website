@@ -38,8 +38,7 @@
 
   // ==================== 3D WORLD GEOMETRY CONSTANTS ====================
   var R = 11.20;             // Spacious 19-nation outdoor UN Flag Plaza ring radius
-  var R_plaza = 12.90;       // Raised circular travertine & granite UN island radius
-  var R_medallion = 3.70;    // Central inlaid bronze & travertine SDF '27 seal radius
+  var R_plaza = 12.90;       // Round table radius
   var H_pole = 9.40;         // Towering 9.4m outdoor structural UN flagpole height
   var W_flag = 3.24;         // Protocol flag width (3:2, 88% inter-pole chord presence)
   var H_flag = 2.16;         // Protocol flag height (3:2, 4.35:1 ceremonial pole-to-flag ratio)
@@ -125,14 +124,6 @@
     COS_36[k36] = Math.cos(a36);
   }
 
-  var SEG_24 = 24;
-  var SIN_24 = new Float32Array(SEG_24 + 1);
-  var COS_24 = new Float32Array(SEG_24 + 1);
-  for (var k24 = 0; k24 <= SEG_24; k24++) {
-    var a24 = (k24 / SEG_24) * TWO_PI;
-    SIN_24[k24] = Math.sin(a24);
-    COS_24[k24] = Math.cos(a24);
-  }
 
   var SEG_12 = 12;
   var SIN_12 = new Float32Array(SEG_12);
@@ -220,15 +211,15 @@
     };
   }
 
-  // ==================== UN PALAIS DES NATIONS VISTA ↔ 3D TERRACE HORIZON LOCK ====================
+  // ==================== PALAIS DES NATIONS PHOTO ↔ FLOOR HORIZON LOCK ====================
   var backdropEl = null;
 
-  function syncChamberBackdrop(terraceY) {
+  function syncChamberBackdrop(horizonY) {
     if (!backdropEl) backdropEl = document.querySelector('.chamber-rotunda-bg');
     if (!backdropEl) return;
     backdropEl.style.backgroundSize = '';
     backdropEl.style.backgroundPosition = '';
-    backdropEl.style.height = Math.max(200, Math.round(terraceY + 6)) + 'px';
+    backdropEl.style.height = Math.max(200, Math.round(horizonY + 1)) + 'px';
   }
 
   function project(wx, wy, wz, sw, sh, camAngleOverride) {
@@ -261,8 +252,8 @@
 
   // ==================== FOCUS DIMMING (selected flag full colour, the rest sharp but darker) ====================
   // ad = distance from the selected flag. Constant from ad 3 on, matching getTierIndexForAd.
-  var FLAG_DIM_NEAR = 0.44;
-  var FLAG_DIM_FAR = 0.62;
+  var FLAG_DIM_NEAR = 0.34;
+  var FLAG_DIM_FAR = 0.52;
 
   function getFlagDim(ad) {
     var near = Math.min(1, ad);
@@ -509,196 +500,63 @@
     img.src = 'assets/sdf27-emblem.svg';
   })();
 
-  // ==================== SUNLIT TRAVERTINE TERRACE & 3D RAISED UN PLAZA RENDERER ====================
-  function createTravertineTileCanvas() {
-    var tile = document.createElement('canvas');
-    tile.width = 96;
-    tile.height = 96;
-    var tctx = tile.getContext('2d');
-    tctx.fillStyle = '#E4E0D7';
-    tctx.fillRect(0, 0, 96, 96);
+  // ==================== EVENING FLOOR & THE ROUND TABLE ====================
+  // Same table as the home page: walnut top, dark rim, navy centre, a wedge of light on the chosen seat.
+  // Colours follow the tokens in css/sdf-v2.css.
+  var TABLE_H = 0.62;        // Height of the table edge above the floor
+  var R_rim = R_plaza + 0.38;
+  var R_top = R_plaza - 0.16;
+  var R_centre = 6.3;
+  var R_seat = 0.82;
 
-    for (var y = 0; y < 96; y += 2) {
-      var v = ((y * 37) ^ (y * 13)) & 31;
-      if (v < 9) {
-        tctx.fillStyle = 'rgba(255, 253, 248, 0.35)';
-        tctx.fillRect(0, y, 96, 1);
-      } else if (v > 22) {
-        tctx.fillStyle = 'rgba(128, 120, 108, 0.14)';
-        tctx.fillRect(0, y, 96, 1);
-      }
-    }
-
-    for (var i = 0; i < 140; i++) {
-      var rx = ((i * 53 + 17) ^ (i * 19)) % 96;
-      var ry = ((i * 31 + 29) ^ (i * 11)) % 96;
-      tctx.fillStyle = (i % 3 === 0) ? 'rgba(255, 254, 250, 0.30)' : 'rgba(118, 110, 98, 0.14)';
-      tctx.fillRect(rx, ry, 2, 1);
-    }
-    return tile;
-  }
-
-  var travertineTile = createTravertineTileCanvas();
-  var staticTerraceCanvas = document.createElement('canvas');
-  var staticTerraceCtx = staticTerraceCanvas.getContext('2d');
-
-  var TRAVERTINE_RGB = [
-    [238, 234, 226],
-    [231, 226, 217],
-    [242, 239, 232],
-    [226, 221, 211],
-    [235, 231, 223]
-  ];
-
-  // World-locked warm morning sunlight azimuth (~129 degrees)
-  var SUN_AZ = 2.25;
-  var SDX = Math.cos(SUN_AZ);
-  var SDZ = Math.sin(SUN_AZ);
-  var PDX = -SDZ;
-  var PDZ = SDX;
-
-  function rebuildStaticTerrace(sw, sh, dpr, terraceY) {
-    staticTerraceCanvas.width = Math.round(sw * dpr);
-    staticTerraceCanvas.height = Math.round(sh * dpr);
-    var sctx = staticTerraceCtx;
-    sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    sctx.clearRect(0, 0, sw, sh);
-
-    // 1. Warm sunlit limestone/travertine courtyard terrace base (terraceY .. sh)
-    var groundGrad = sctx.createLinearGradient(0, terraceY, 0, sh);
-    groundGrad.addColorStop(0.00, '#E3E1DA');
-    groundGrad.addColorStop(0.24, '#DFDBD1');
-    groundGrad.addColorStop(0.62, '#D9D4C8');
-    groundGrad.addColorStop(1.00, '#D2CCC0');
-    sctx.fillStyle = groundGrad;
-    sctx.fillRect(0, terraceY, sw, sh - terraceY);
-
-    // 2. Subtle procedural travertine stone grain
-    var sPat = sctx.createPattern(travertineTile, 'repeat');
-    if (sPat) {
-      sctx.save();
-      sctx.globalAlpha = 0.055;
-      sctx.fillStyle = sPat;
-      sctx.fillRect(0, terraceY, sw, sh - terraceY);
-      sctx.restore();
-    }
-
-    // 3. 3D camera-projected horizontal terrace ashlar stone courses (100% locked to camera!)
-    sctx.strokeStyle = 'rgba(112, 106, 96, 0.14)';
-    sctx.lineWidth = 0.85;
-    var courseZs = [-24.5, -20.5, -16.8, 14.8, 18.5, 22.0];
-    for (var c = 0; c < courseZs.length; c++) {
-      var py = project(0, -0.18, courseZs[c], sw, sh, 0).sy;
-      if (py > terraceY + 6 && py < sh) {
-        sctx.beginPath();
-        sctx.moveTo(0, py);
-        sctx.lineTo(sw, py);
-        sctx.stroke();
-      }
-    }
-
-    // 4. Crisp 3D-projected low limestone terrace parapet curb along terraceY
-    sctx.strokeStyle = 'rgba(248, 246, 240, 0.85)';
-    sctx.lineWidth = 1.6;
-    sctx.beginPath();
-    sctx.moveTo(0, terraceY + 0.8);
-    sctx.lineTo(sw, terraceY + 0.8);
-    sctx.stroke();
-
-    sctx.strokeStyle = 'rgba(128, 122, 110, 0.34)';
-    sctx.lineWidth = 1.0;
-    sctx.beginPath();
-    sctx.moveTo(0, terraceY + 2.4);
-    sctx.lineTo(sw, terraceY + 2.4);
-    sctx.stroke();
-
-    // 5. 48px sunlit atmospheric horizon feather merging Ariana Park trees cleanly into terrace
-    var mistTop = terraceY - 34;
-    var mistH = 48;
-    var horizonMistGrad = sctx.createLinearGradient(0, mistTop, 0, mistTop + mistH);
-    horizonMistGrad.addColorStop(0.00, 'rgba(227, 225, 218, 0)');
-    horizonMistGrad.addColorStop(0.48, 'rgba(227, 225, 218, 0.36)');
-    horizonMistGrad.addColorStop(0.76, 'rgba(227, 225, 218, 0.94)');
-    horizonMistGrad.addColorStop(1.00, 'rgba(227, 225, 218, 0)');
-    sctx.fillStyle = horizonMistGrad;
-    sctx.fillRect(0, mistTop, sw, mistH);
-  }
-
-  function renderMonochromeGoldCenterSeal(ctx, camAngle, sw, sh) {
-    var rMed = R_medallion;       // 3.70m
-    var rInnerBed = rMed * 0.78;
-
-    // A. Recessed warm honed travertine medallion bed
-    traceProjectedCircle72(ctx, rMed, 0, 0, 0, sw, sh, camAngle);
-    ctx.fillStyle = '#DCD6CA';
+  function fillCircle(ctx, radius, wy, sw, sh, fill) {
+    traceProjectedCircle72(ctx, radius, wy, 0, 0, sw, sh, 0);
+    ctx.fillStyle = fill;
     ctx.fill();
+  }
 
-    // Outer recessed stone seam + antique-bronze bezel ring
-    traceProjectedCircle72(ctx, rMed + 0.06, 0, 0, 0, sw, sh, camAngle);
-    ctx.strokeStyle = 'rgba(72, 66, 56, 0.45)';
-    ctx.lineWidth = 1.4;
+  function strokeCircle(ctx, radius, sw, sh, color, width) {
+    traceProjectedCircle72(ctx, radius, 0, 0, 0, sw, sh, 0);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
     ctx.stroke();
+  }
 
-    traceProjectedCircle72(ctx, rMed, 0, 0, 0, sw, sh, camAngle);
-    ctx.strokeStyle = 'rgba(162, 134, 82, 0.76)';
-    ctx.lineWidth = 1.3;
-    ctx.stroke();
-
-    // 19 world-locked delegation azimuth ticks inside outer bronze bezel
-    ctx.strokeStyle = 'rgba(116, 98, 66, 0.50)';
-    ctx.lineWidth = 1.05;
+  /* Slice of a ring between two angles; angle 0 faces the viewer */
+  function traceSlice(ctx, r0, r1, a0, a1, sw, sh) {
+    var steps = 10;
+    var i, a, p;
     ctx.beginPath();
-    for (var i = 0; i < total; i++) {
-      var ti = i * (TWO_PI / total);
-      var si = Math.sin(ti);
-      var ci = Math.cos(ti);
-      var pT0 = project(rMed * 0.82 * si, 0, rMed * 0.82 * ci, sw, sh, camAngle);
-      var pT1 = project(rMed * 0.96 * si, 0, rMed * 0.96 * ci, sw, sh, camAngle);
-      ctx.moveTo(pT0.sx, pT0.sy);
-      ctx.lineTo(pT1.sx, pT1.sy);
+    for (i = 0; i <= steps; i++) {
+      a = a0 + (a1 - a0) * i / steps;
+      p = project(r1 * Math.sin(a), 0, r1 * Math.cos(a), sw, sh, 0);
+      if (i) ctx.lineTo(p.sx, p.sy);
+      else ctx.moveTo(p.sx, p.sy);
     }
-    ctx.stroke();
-
-    // B. Inner inlaid travertine & bronze rings
-    traceProjectedCircle72(ctx, rInnerBed, 0, 0, 0, sw, sh, camAngle);
-    ctx.fillStyle = '#E5E0D6';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(154, 126, 76, 0.72)';
-    ctx.lineWidth = 1.15;
-    ctx.stroke();
-
-    traceProjectedCircle72(ctx, rInnerBed * 0.91, 0, 0, 0, sw, sh, camAngle);
-    ctx.strokeStyle = 'rgba(100, 96, 88, 0.28)';
-    ctx.lineWidth = 0.8;
-    ctx.stroke();
-
-    // Fine 36-point engraved bronze beading circle
-    ctx.fillStyle = 'rgba(140, 114, 70, 0.46)';
-    var rBead = rInnerBed * 0.84;
-    for (var b = 0; b < SEG_36; b++) {
-      var pb = project(rBead * SIN_36[b], 0, rBead * COS_36[b], sw, sh, camAngle);
-      ctx.fillRect(pb.sx - 0.65, pb.sy - 0.5, 1.3, 1.0);
+    for (i = steps; i >= 0; i--) {
+      a = a0 + (a1 - a0) * i / steps;
+      p = project(r0 * Math.sin(a), 0, r0 * Math.cos(a), sw, sh, 0);
+      ctx.lineTo(p.sx, p.sy);
     }
+    ctx.closePath();
+  }
 
-    // C. 3D Perspective-Projected Official SDF '27 Emblem inlaid into travertine floor
-    if (floorEmblemStamp) {
-      var rLogo = rInnerBed * 0.78;
-      var pCenter = project(0, 0, 0, sw, sh, camAngle);
-      var pRight = project(rLogo, 0, 0, sw, sh, 0);
-      var pFront = project(0, 0, rLogo, sw, sh, 0);
-      var pBack = project(0, 0, -rLogo, sw, sh, 0);
-      var rx = Math.max(14, Math.abs(pRight.sx - pCenter.sx));
-      var ry = Math.max(4, Math.abs(pFront.sy - pBack.sy) * 0.5);
-      var foreshortenY = ry / rx;
+  function renderCentre(ctx, camAngle, sw, sh) {
+    fillCircle(ctx, R_centre, 0, sw, sh, '#16253C');
+    strokeCircle(ctx, R_centre, sw, sh, '#452B1E', 2.4);
+    strokeCircle(ctx, R_centre * 0.9, sw, sh, 'rgba(201, 177, 137, 0.45)', 1.1);
 
-      ctx.save();
-      ctx.translate(pCenter.sx, pCenter.sy);
-      ctx.scale(1, foreshortenY);
-      ctx.rotate(camAngle);
-      ctx.globalAlpha = 0.90;
-      ctx.drawImage(floorEmblemStamp, -rx, -rx, rx * 2, rx * 2);
-      ctx.restore();
-    }
+    if (!floorEmblemStamp) return;
+    var rLogo = R_centre * 0.7;
+    var pCenter = project(0, 0, 0, sw, sh, 0);
+    var rx = Math.max(14, Math.abs(project(rLogo, 0, 0, sw, sh, 0).sx - pCenter.sx));
+    var ry = Math.max(4, Math.abs(project(0, 0, rLogo, sw, sh, 0).sy - project(0, 0, -rLogo, sw, sh, 0).sy) * 0.5);
+    ctx.save();
+    ctx.translate(pCenter.sx, pCenter.sy);
+    ctx.scale(1, ry / rx);
+    ctx.rotate(camAngle);
+    ctx.drawImage(floorEmblemStamp, -rx, -rx, rx * 2, rx * 2);
+    ctx.restore();
   }
 
   function renderPlazaScene(camAngle, sw, sh) {
@@ -716,18 +574,18 @@
       return;
     }
 
-    var pTerrace = project(0, -0.18, -27.5, sw, sh, 0);
-    var pBackPlaza = project(0, -0.18, -(R_plaza + 0.75), sw, sh, 0);
-    var terraceY = Math.min(pTerrace.sy, pBackPlaza.sy - 22);
+    var horizonY = Math.min(
+      project(0, -TABLE_H, -27.5, sw, sh, 0).sy,
+      project(0, 0, -(R_plaza + 0.75), sw, sh, 0).sy - 22
+    );
 
     if (sizeChanged || plazaDirty) {
-      syncChamberBackdrop(terraceY);
+      syncChamberBackdrop(horizonY);
     }
 
     if (sizeChanged) {
       plazaCanvas.width = Math.round(sw * dpr);
       plazaCanvas.height = Math.round(sh * dpr);
-      rebuildStaticTerrace(sw, sh, dpr, terraceY);
       lastPlazaSw = sw;
       lastPlazaSh = sh;
       lastPlazaDpr = dpr;
@@ -742,196 +600,79 @@
     ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, sw, sh);
 
-    // ==================== STEP A: BLIT 3D SUNLIT TRAVERTINE TERRACE & HORIZON MIST ====================
-    ctx.drawImage(staticTerraceCanvas, 0, 0, sw, sh);
+    // 1. Floor; the photo above fades into the same navy
+    var floor = ctx.createLinearGradient(0, horizonY, 0, sh);
+    floor.addColorStop(0, '#16253C');
+    floor.addColorStop(1, '#203555');
+    ctx.fillStyle = floor;
+    ctx.fillRect(0, horizonY, sw, sh - horizonY);
 
-    // ==================== STEP B: SOLID 3D RAISED TRAVERTINE & GRANITE UN PLAZA ISLAND ====================
-    var rOuterGranite = R_plaza + 0.38;
-    var rInnerTravertine = R_plaza - 0.16;
-    var stepDropY = -0.18; // True 18cm 3D extruded granite curb riser onto the terrace
-    var pPlazaBackY = project(0, 0, -rOuterGranite, sw, sh, 0).sy;
-    var pPlazaFrontY = project(0, 0, rOuterGranite, sw, sh, 0).sy;
-
-    // 1. Soft directional sunlight perimeter drop shadow on terrace (wy = -0.18m)
-    traceProjectedCircle36(ctx, rOuterGranite + 0.22, stepDropY, SDX * 0.32, SDZ * 0.32, sw, sh, camAngle);
-    ctx.fillStyle = 'rgba(28, 36, 48, 0.16)';
-    ctx.fill();
-
-    traceProjectedCircle36(ctx, rOuterGranite + 0.08, stepDropY, SDX * 0.14, SDZ * 0.14, sw, sh, camAngle);
-    ctx.fillStyle = 'rgba(24, 32, 44, 0.24)';
-    ctx.fill();
-
-    // 2. True 3D Extruded Vertical Granite Step Riser (wy = 0 down to wy = -0.18m) around visible perimeter
-    var cosCam = Math.cos(camAngle);
-    var sinCam = Math.sin(camAngle);
-    for (var f = 0; f < SEG_36; f++) {
-      var fNext = (f + 1) % SEG_36;
-      var s0 = SIN_36[f], c0 = COS_36[f];
-      var s1 = SIN_36[fNext], c1 = COS_36[fNext];
-      var nx = (s0 + s1) * 0.5;
-      var nz = (c0 + c1) * 0.5;
-      // Camera-space Z of facet normal: draw front-facing & side-facing granite riser faces
-      var rnz = nx * sinCam + nz * cosCam;
-      if (rnz < -0.12) continue;
-
-      var pt0 = project(rOuterGranite * s0, 0, rOuterGranite * c0, sw, sh, camAngle);
-      var pt1 = project(rOuterGranite * s1, 0, rOuterGranite * c1, sw, sh, camAngle);
-      var pb1 = project(rOuterGranite * s1, stepDropY, rOuterGranite * c1, sw, sh, camAngle);
-      var pb0 = project(rOuterGranite * s0, stepDropY, rOuterGranite * c0, sw, sh, camAngle);
-
-      var sunDot = Math.max(-1, Math.min(1, nx * (-SDX) + nz * (-SDZ)));
-      var shade = 0.5 + 0.5 * sunDot;
-      var rCol = Math.round(86 + 40 * shade);
-      var gCol = Math.round(94 + 41 * shade);
-      var bCol = Math.round(106 + 42 * shade);
-
-      ctx.beginPath();
-      ctx.moveTo(pt0.sx, pt0.sy);
-      ctx.lineTo(pt1.sx, pt1.sy);
-      ctx.lineTo(pb1.sx, pb1.sy);
-      ctx.lineTo(pb0.sx, pb0.sy);
-      ctx.closePath();
-      ctx.fillStyle = 'rgb(' + rCol + ',' + gCol + ',' + bCol + ')';
-      ctx.fill();
-
-      // Crisp bottom contact shadow line where stone riser meets travertine terrace
-      ctx.strokeStyle = 'rgba(24, 30, 40, 0.42)';
-      ctx.lineWidth = 1.0;
-      ctx.beginPath();
-      ctx.moveTo(pb0.sx, pb0.sy);
-      ctx.lineTo(pb1.sx, pb1.sy);
-      ctx.stroke();
+    // 2. Shadow under the table
+    for (var g = 5; g > 0; g--) {
+      fillCircle(ctx, R_rim + g * 0.28, -TABLE_H, sw, sh, 'rgba(6, 12, 24, 0.14)');
     }
 
-    // 3. Outer Architectural Granite Curb Top Ring (wy = 0)
-    traceProjectedCircle72(ctx, rOuterGranite, 0, 0, 0, sw, sh, camAngle);
-    var graniteGrad = ctx.createLinearGradient(0, pPlazaBackY, 0, pPlazaFrontY);
-    graniteGrad.addColorStop(0.00, '#969FA9');
-    graniteGrad.addColorStop(0.45, '#7A8490');
-    graniteGrad.addColorStop(1.00, '#68727E');
-    ctx.fillStyle = graniteGrad;
+    // 3. Table edge: the outline at floor height joined to the one at table height
+    var backY = project(0, 0, -R_rim, sw, sh, 0).sy;
+    var frontY = project(0, 0, R_rim, sw, sh, 0).sy;
+    var left = project(-R_rim, 0, 0, sw, sh, 0).sx;
+    var right = project(R_rim, 0, 0, sw, sh, 0).sx;
+    var edge = ctx.createLinearGradient(left, 0, right, 0);
+    edge.addColorStop(0, '#24150D');
+    edge.addColorStop(0.45, '#5A3A28');
+    edge.addColorStop(0.6, '#4A2F20');
+    edge.addColorStop(1, '#24150D');
+    for (var e = 0; e <= 8; e++) {
+      fillCircle(ctx, R_rim, -TABLE_H * (1 - e / 8), sw, sh, edge);
+    }
+
+    // 4. Rim and top
+    fillCircle(ctx, R_rim, 0, sw, sh, '#452B1E');
+    strokeCircle(ctx, R_rim - 0.03, sw, sh, 'rgba(230, 200, 160, 0.4)', 1.2);
+    var top = ctx.createLinearGradient(0, backY, 0, frontY);
+    top.addColorStop(0, '#5C3B28');
+    top.addColorStop(1, '#7C533A');
+    fillCircle(ctx, R_top, 0, sw, sh, top);
+
+    // 5. Light on the chosen seat: it stays in front while the table turns
+    var step = TWO_PI / total;
+    var beamStart = project(0, 0, R_centre, sw, sh, 0).sy;
+    var beam = ctx.createLinearGradient(0, beamStart, 0, frontY);
+    beam.addColorStop(0, '#B39A70');
+    beam.addColorStop(1, '#D9C39C');
+    traceSlice(ctx, R_centre, R_top, -step * 0.62, step * 0.62, sw, sh);
+    ctx.fillStyle = beam;
     ctx.fill();
 
-    // Sunlit top bevel highlight on outer granite curb
-    traceProjectedCircle72(ctx, rOuterGranite - 0.04, 0, 0, 0, sw, sh, camAngle);
-    ctx.strokeStyle = 'rgba(255, 252, 245, 0.42)';
-    ctx.lineWidth = 1.1;
-    ctx.stroke();
-
-    // 36 radial cut-granite curb block joints
-    ctx.strokeStyle = 'rgba(24, 32, 44, 0.24)';
-    ctx.lineWidth = 0.85;
+    // 6. Seams between the places
+    ctx.strokeStyle = 'rgba(36, 21, 13, 0.38)';
+    ctx.lineWidth = 1;
     ctx.beginPath();
-    for (var s = 0; s < SEG_36; s++) {
-      var pIn = project(rInnerTravertine * SIN_36[s], 0, rInnerTravertine * COS_36[s], sw, sh, camAngle);
-      var pOut = project(rOuterGranite * SIN_36[s], 0, rOuterGranite * COS_36[s], sw, sh, camAngle);
+    for (var s = 0; s < total; s++) {
+      var ang = (s + 0.5) * step;
+      var pIn = project(R_centre * Math.sin(ang), 0, R_centre * Math.cos(ang), sw, sh, camAngle);
+      var pOut = project(R_top * Math.sin(ang), 0, R_top * Math.cos(ang), sw, sh, camAngle);
       ctx.moveTo(pIn.sx, pIn.sy);
       ctx.lineTo(pOut.sx, pOut.sy);
     }
     ctx.stroke();
 
-    // 4. Solid Warm Travertine Base Fill + 5 Concentric Ashlar Courses x 24 3D Quads
-    traceProjectedCircle72(ctx, rInnerTravertine, 0, 0, 0, sw, sh, camAngle);
-    ctx.fillStyle = '#EAE5DC';
-    ctx.fill();
+    renderCentre(ctx, camAngle, sw, sh);
 
-    var ringRadii = [R_medallion, 5.65, 7.65, 9.55, R, rInnerTravertine];
-    ctx.lineWidth = 0.75;
-    ctx.strokeStyle = 'rgba(116, 108, 96, 0.22)';
-
-    for (var rIdx = 0; rIdx < ringRadii.length - 1; rIdx++) {
-      var r0 = ringRadii[rIdx];
-      var r1 = ringRadii[rIdx + 1];
-
-      for (var sIdx = 0; sIdx < SEG_24; sIdx++) {
-        var sa0 = SIN_24[sIdx], ca0 = COS_24[sIdx];
-        var sa1 = SIN_24[sIdx + 1], ca1 = COS_24[sIdx + 1];
-
-        var q00 = project(r0 * sa0, 0, r0 * ca0, sw, sh, camAngle);
-        var q01 = project(r0 * sa1, 0, r0 * ca1, sw, sh, camAngle);
-        var q11 = project(r1 * sa1, 0, r1 * ca1, sw, sh, camAngle);
-        var q10 = project(r1 * sa0, 0, r1 * ca0, sw, sh, camAngle);
-
-        var midZc = (q00.zc + q11.zc) * 0.5;
-        var depthT = Math.max(0, Math.min(1, (midZc - 17) / 28));
-        var shadeIdx = (rIdx * 7 + sIdx * 13 + rIdx * sIdx * 3) % TRAVERTINE_RGB.length;
-        var baseRgb = TRAVERTINE_RGB[shadeIdx];
-        var br = Math.round(baseRgb[0] - depthT * 8);
-        var bg = Math.round(baseRgb[1] - depthT * 7);
-        var bb = Math.round(baseRgb[2] - depthT * 6);
-
-        ctx.beginPath();
-        ctx.moveTo(q00.sx, q00.sy);
-        ctx.lineTo(q01.sx, q01.sy);
-        ctx.lineTo(q11.sx, q11.sy);
-        ctx.lineTo(q10.sx, q10.sy);
-        ctx.closePath();
-        ctx.fillStyle = 'rgb(' + br + ',' + bg + ',' + bb + ')';
-        ctx.fill();
-        ctx.stroke();
-      }
-    }
-
-    // Crisp pole-circle stone inlay seam along R = 11.20m
-    traceProjectedCircle72(ctx, R, 0, 0, 0, sw, sh, camAngle);
-    ctx.strokeStyle = 'rgba(116, 108, 96, 0.30)';
-    ctx.lineWidth = 1.0;
-    ctx.stroke();
-
-    // ==================== STEP C: FLUSH INLAID BRONZE & TRAVERTINE 'SDF ’27' CENTER SEAL ====================
-    renderMonochromeGoldCenterSeal(ctx, camAngle, sw, sh);
-
-    // ==================== STEP D: DIRECTIONAL SUN POLE SHADOWS & RECESSED BRONZE/GRANITE SOCKETS ====================
-    var stepAngle = TWO_PI / total;
+    // 7. A round place marker under every pole
     for (var idx = 0; idx < total; idx++) {
-      var pTheta = idx * stepAngle;
-      var wx = R * Math.sin(pTheta);
-      var wz = R * Math.cos(pTheta);
-      var pBase = project(wx, 0, wz, sw, sh, camAngle);
-      var distFade = Math.max(0.45, Math.min(1.0, 1.0 - (pBase.zc - 20) / 42));
-
-      // 1. Directional morning sun cast shadow across travertine stones (parallel SDX, SDZ)
-      var shadowLen = 3.2;
-      var pTip = project(wx + SDX * shadowLen, 0, wz + SDZ * shadowLen, sw, sh, camAngle);
-      var shGrad = ctx.createLinearGradient(pBase.sx, pBase.sy, pTip.sx, pTip.sy);
-      shGrad.addColorStop(0.00, 'rgba(32, 40, 52, ' + (0.34 * distFade).toFixed(3) + ')');
-      shGrad.addColorStop(0.55, 'rgba(32, 40, 52, ' + (0.14 * distFade).toFixed(3) + ')');
-      shGrad.addColorStop(1.00, 'rgba(32, 40, 52, 0)');
-
-      var bL = project(wx - PDX * 0.16, 0, wz - PDZ * 0.16, sw, sh, camAngle);
-      var bR = project(wx + PDX * 0.16, 0, wz + PDZ * 0.16, sw, sh, camAngle);
-      var tR = project(wx + SDX * shadowLen + PDX * 0.24, 0, wz + SDZ * shadowLen + PDZ * 0.24, sw, sh, camAngle);
-      var tL = project(wx + SDX * shadowLen - PDX * 0.24, 0, wz + SDZ * shadowLen - PDZ * 0.24, sw, sh, camAngle);
-
-      ctx.beginPath();
-      ctx.moveTo(bL.sx, bL.sy);
-      ctx.lineTo(bR.sx, bR.sy);
-      ctx.lineTo(tR.sx, tR.sy);
-      ctx.lineTo(tL.sx, tL.sy);
-      ctx.closePath();
-      ctx.fillStyle = shGrad;
+      var theta = idx * step;
+      var wx = R * Math.sin(theta);
+      var wz = R * Math.cos(theta);
+      var turn = Math.atan2(Math.sin(theta - camAngle), Math.cos(theta - camAngle));
+      traceProjectedCircle36(ctx, R_seat, 0, wx, wz, sw, sh, camAngle);
+      ctx.fillStyle = Math.abs(turn) < step * 0.5 ? '#7A3142' : '#5B2735';
       ctx.fill();
 
-      // 2. Crisp elliptical contact occlusion directly under architectural socket collar
+      var pBase = project(wx, 0, wz, sw, sh, camAngle);
       var occRx = Math.max(4.5, 0.42 * pBase.scale);
       var occRy = Math.max(1.6, occRx * 0.28);
-      ctx.globalAlpha = 0.72 * distFade;
       ctx.drawImage(occSprite, pBase.sx - occRx, pBase.sy - occRy, occRx * 2, occRy * 2);
-      ctx.globalAlpha = 1;
-
-      // 3. Recessed machined bronze-granite architectural floor mounting socket (r = 0.26m)
-      ctx.beginPath();
-      for (var k = 0; k < SEG_12; k++) {
-        var pp = project(wx + 0.26 * COS_12[k], 0, wz + 0.26 * SIN_12[k], sw, sh, camAngle);
-        if (k === 0) ctx.moveTo(pp.sx, pp.sy);
-        else ctx.lineTo(pp.sx, pp.sy);
-      }
-      ctx.closePath();
-      ctx.fillStyle = 'rgba(58, 64, 72, ' + (0.86 * distFade).toFixed(3) + ')';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(235, 232, 224, ' + (0.58 * distFade).toFixed(3) + ')';
-      ctx.lineWidth = Math.max(0.75, 1.15 * (pBase.scale / 48));
-      ctx.stroke();
     }
   }
 
@@ -1212,6 +953,20 @@
 
   function createPoleMasterTiers() {
     var sharp = renderMasterPoleCanvas();
+    /* Brass instead of aluminium: keep the light and shade, change only the colour */
+    var shape = document.createElement('canvas');
+    shape.width = POLE_SPRITE_W;
+    shape.height = POLE_SPRITE_H;
+    shape.getContext('2d').drawImage(sharp, 0, 0);
+    var brass = sharp.getContext('2d');
+    brass.globalCompositeOperation = 'color';
+    brass.fillStyle = '#C9A566';
+    brass.fillRect(0, 0, POLE_SPRITE_W, POLE_SPRITE_H);
+    brass.globalCompositeOperation = 'multiply';
+    brass.fillStyle = '#E3D2B0';
+    brass.fillRect(0, 0, POLE_SPRITE_W, POLE_SPRITE_H);
+    brass.globalCompositeOperation = 'destination-in';
+    brass.drawImage(shape, 0, 0);
     var tiers = [];
     for (var i = 0; i < POLE_TIER_DIM.length; i++) {
       if (i === 0) {
@@ -2625,7 +2380,6 @@
     // Analytical 3D camera inspection properties
     R: R,
     R_plaza: R_plaza,
-    R_medallion: R_medallion,
     H_pole: H_pole,
     W_flag: W_flag,
     H_flag: H_flag,
