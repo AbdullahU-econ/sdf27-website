@@ -49,19 +49,14 @@
       chamber: {
         pullLabel: 'Delegations',
         title: 'Delegation Flag Chamber',
-        closeBtn: 'Return to Hall',
-        dragHint: 'Drag · Scroll · Arrow Keys'
+        closeBtn: 'Return to Hall'
       },
       /* missionText and visionText: "[draft|agreed]" is swapped on scroll by js/home-motion.js */
       home: {
-        topics: [
-          ['Srebrenica', 'Gaza', 'The future of war', 'Forgotten crises', 'Peace'],
-          ['Diplomacy', 'Press', 'Health', 'Negotiation', 'Law', 'Economy', 'Agreement']
-        ],
         whoHeading: 'Who are we?',
         whoText: 'We are the IUS Law Club in Sarajevo and Genç Diplomasi Derneği, a youth diplomacy association in Türkiye. We bring together young people interested in law and diplomacy, and give them a place to speak, negotiate and create together.',
         cardsHeading: 'Countries at the table',
-        cardsLead: 'Choose a card to open that country’s file.',
+        cardsLead: 'Turn the stand and choose a flag to open that country’s file.',
         textHeading: 'Our words, agreed',
         textLead: 'In diplomacy, words that are still disputed stay in square brackets. The brackets go once everyone agrees.',
         article: 'Article',
@@ -111,7 +106,6 @@
         host: 'Host university'
       },
       partnership: {
-        ribbon: ['Embassies', 'Universities', 'Foundations', 'Think tanks', 'Legal institutions', 'Cultural institutions'],
         heading: 'Partnership',
         lead: 'Three ways for institutions to support the forum.'
       },
@@ -370,18 +364,13 @@
       chamber: {
         pullLabel: 'Delegacije',
         title: 'Dvorana zastava delegacija',
-        closeBtn: 'Povratak u dvoranu',
-        dragHint: 'Povuci · Pomjeri · Strelice'
+        closeBtn: 'Povratak u dvoranu'
       },
       home: {
-        topics: [
-          ['Srebrenica', 'Gaza', 'Budućnost rata', 'Zaboravljene krize', 'Mir'],
-          ['Diplomatija', 'Mediji', 'Zdravstvo', 'Pregovori', 'Pravo', 'Ekonomija', 'Dogovor']
-        ],
         whoHeading: 'Ko smo mi?',
         whoText: 'Mi smo Pravni klub IUS-a iz Sarajeva i Udruženje za mladu diplomatiju (GDD) iz Turske. Okupljamo mlade koje zanimaju pravo i diplomatija i dajemo im prostor da razgovaraju, pregovaraju i zajedno stvaraju.',
         cardsHeading: 'Države za stolom',
-        cardsLead: 'Odaberite karticu i otvorite dosje te države.',
+        cardsLead: 'Okrenite postolje i odaberite zastavu da otvorite dosje te države.',
         textHeading: 'Naš usaglašeni tekst',
         textLead: 'U diplomatiji riječi oko kojih još nema dogovora stoje u uglastim zagradama. Kada se svi slože, zagrade nestaju.',
         article: 'Član',
@@ -431,7 +420,6 @@
         host: 'Univerzitet domaćin'
       },
       partnership: {
-        ribbon: ['Ambasade', 'Univerziteti', 'Fondacije', 'Istraživački centri', 'Pravne institucije', 'Kulturne institucije'],
         heading: 'Partnerstvo',
         lead: 'Tri načina na koja institucije mogu podržati forum.'
       },
@@ -690,18 +678,13 @@
       chamber: {
         pullLabel: 'Delegasyonlar',
         title: 'Delegasyon Bayrak Galerisi',
-        closeBtn: 'Salona Dön',
-        dragHint: 'Sürükle · Kaydır · Ok Tuşları'
+        closeBtn: 'Salona Dön'
       },
       home: {
-        topics: [
-          ['Srebrenitsa', 'Gazze', 'Savaşın geleceği', 'Unutulmuş krizler', 'Barış'],
-          ['Diplomasi', 'Basın', 'Sağlık', 'Müzakere', 'Hukuk', 'Ekonomi', 'Uzlaşma']
-        ],
         whoHeading: 'Biz kimiz?',
         whoText: 'Saraybosna’daki IUS Hukuk Kulübü ile Türkiye’deki Genç Diplomasi Derneği’yiz. Hukuk ve diplomasiyle ilgilenen gençleri bir araya getiriyor, onlara konuşacakları, müzakere edecekleri ve birlikte üretecekleri bir ortam hazırlıyoruz.',
         cardsHeading: 'Masadaki ülkeler',
-        cardsLead: 'Bir isimlik seçin, o ülkenin dosyası açılsın.',
+        cardsLead: 'Standı çevirin, bir bayrağa basın; o ülkenin dosyası açılsın.',
         textHeading: 'Üzerinde uzlaştığımız metin',
         textLead: 'Diplomaside henüz anlaşılamayan sözler köşeli parantez içinde durur. Herkes uzlaşınca parantezler kalkar.',
         article: 'Madde',
@@ -751,7 +734,6 @@
         host: 'Ev sahibi üniversite'
       },
       partnership: {
-        ribbon: ['Büyükelçilikler', 'Üniversiteler', 'Vakıflar', 'Düşünce kuruluşları', 'Hukuk kurumları', 'Kültür kurumları'],
         heading: 'Ortaklık',
         lead: 'Kurumlar forumu üç şekilde destekleyebilir.'
       },

@@ -1,6 +1,6 @@
 /* ==========================================================================
    HOME PAGE MOTION (index.html only)
-   Everything follows the scroll position; only the country cards drift by themselves.
+   Everything follows the scroll position. The flag stand turns in js/hall-stage.js.
    js/ui-app.js fires sdf:languagechange after it has written the texts.
    Visitors who ask for reduced motion get the finished state of every scene.
    ========================================================================== */
@@ -11,14 +11,15 @@
   var root = document.documentElement;
   var halves = document.querySelectorAll('.meet-half');
   var meet = document.querySelector('.meet-table');
-  var cards = document.querySelector('.cards-row');
   var table = document.querySelector('.round-table');
   var articles = document.querySelectorAll('[data-negotiate]');
   var stamp = document.querySelector('.stamp');
   var wrap = document.querySelector('.river-wrap');
   var bed = wrap.querySelector('.river-bed');
   var water = wrap.querySelector('.river-water');
-  var boat = wrap.querySelector('.boat');
+  var mark = wrap.querySelector('.river-mark');
+  var hall = document.getElementById('hallBackdrop');
+  var oldBridge = document.querySelector('.close-photo');
   var riverLength = 0;
   var queued = false;
 
@@ -87,33 +88,16 @@
     root.classList.remove('is-measuring');
   }
 
-  /* The river bends from bank to bank and passes under every bridge */
+  /* One line runs through the four days and fills with the scroll */
   function measureRiver() {
     var box = wrap.getBoundingClientRect();
-    var wide = box.width > 900;
-    var bend = wide ? 150 : 90;
-    var x = box.width / 2;
-    var y = 0;
-    var side = 1;
-    var d = 'M' + x + ' 0';
-    var stops = Array.prototype.map.call(wrap.querySelectorAll('.bridge'), function (b) {
-      /* offsets ignore the entrance transform */
-      return b.parentNode.offsetTop + b.parentNode.parentNode.offsetTop +
-        (wide ? b.parentNode.offsetHeight / 2 : 100);
-    });
-    stops.push(box.height + 60);
-    stops.forEach(function (next) {
-      var step = (next - y) / 3;
-      d += 'C' + [x + bend * side, y + step, x + bend * side, next - step, x, next].join(' ');
-      y = next;
-      side = -side;
-    });
+    var x = box.width > 900 ? box.width / 2 : 7;
+    var d = 'M' + x + ' 0V' + (box.height - 40);
     bed.setAttribute('d', d);
     water.setAttribute('d', d);
-    bed.style.strokeWidth = wide ? 128 : 96;
-    water.style.strokeWidth = wide ? 96 : 70;
-    riverLength = water.getTotalLength();
+    riverLength = box.height - 40;
     water.style.strokeDasharray = riverLength;
+    mark.style.left = x + 'px';
   }
 
   function measure() {
@@ -146,14 +130,16 @@
     });
     stamp.classList.toggle('is-down', !open && (still || stamp.getBoundingClientRect().top < vh * 0.8));
 
-    if (still || !riverLength) return;
+    if (still) return;
+    /* Photographs move a little slower than the page */
+    if (window.scrollY < vh * 1.3) hall.style.translate = '0 ' + (window.scrollY * 0.22).toFixed(1) + 'px';
+    oldBridge.style.translate = '0 ' + ((progress(oldBridge, 1, -0.4) - 1) * 14).toFixed(2) + '%';
+
+    if (!riverLength) return;
     var box = wrap.getBoundingClientRect();
     var sailed = clamp((vh * 0.55 - box.top) / box.height);
-    var point = water.getPointAtLength(sailed * riverLength);
-    var ahead = water.getPointAtLength(Math.min(riverLength, sailed * riverLength + 40));
-    water.style.strokeDashoffset = riverLength * (1 - clamp(sailed + 0.12));
-    boat.style.transform = 'translate3d(' + point.x.toFixed(1) + 'px,' + point.y.toFixed(1) + 'px,0) rotate(' +
-      ((ahead.x - point.x) * 0.45).toFixed(1) + 'deg)';
+    water.style.strokeDashoffset = riverLength * (1 - sailed);
+    mark.style.transform = 'translate3d(0,' + (sailed * riverLength).toFixed(1) + 'px,0)';
     wrap.querySelectorAll('.river-day:not(.is-in)').forEach(function (day) {
       if (day.getBoundingClientRect().top < vh * 0.72) day.classList.add('is-in');
     });
@@ -165,54 +151,6 @@
     requestAnimationFrame(update);
   }
 
-  /* Cards drift slowly, faster while the page scrolls, and turn back at the ends.
-     The row stays a normal scroller: swipe, wheel and keyboard focus keep working. */
-  function driftCards() {
-    var visible = false;
-    var hold = false;
-    var restUntil = 0;
-    var dir = 1;
-    var pos = 0;
-    var last = 0;
-    var lastY = 0;
-
-    function frame(now) {
-      if (!visible) return;
-      var dt = Math.min(50, now - last);
-      var y = window.scrollY;
-      last = now;
-      if (Math.abs(cards.scrollLeft - pos) > 2) {
-        pos = cards.scrollLeft;
-        restUntil = now + 2500;
-      }
-      if (!hold && now > restUntil) {
-        var max = cards.scrollWidth - cards.clientWidth;
-        pos += dir * (dt * 0.04 + Math.abs(y - lastY) * 0.4);
-        if (pos >= max || pos <= 0) {
-          pos = Math.max(0, Math.min(max, pos));
-          dir = pos ? -1 : 1;
-        }
-        cards.scrollLeft = pos;
-      }
-      lastY = y;
-      requestAnimationFrame(frame);
-    }
-
-    cards.addEventListener('pointerenter', function () { hold = true; });
-    cards.addEventListener('pointerleave', function () { hold = cards.contains(document.activeElement); });
-    cards.addEventListener('focusin', function () { hold = true; });
-    cards.addEventListener('focusout', function () { hold = false; });
-    new IntersectionObserver(function (entries) {
-      var now = entries[entries.length - 1].isIntersecting;
-      if (now && !visible) {
-        last = performance.now();
-        lastY = window.scrollY;
-        requestAnimationFrame(frame);
-      }
-      visible = now;
-    }).observe(cards);
-  }
-
   window.addEventListener('sdf:languagechange', function () {
     buildText();
     measure();
@@ -221,5 +159,4 @@
   window.addEventListener('resize', measure);
   window.addEventListener('load', measure);
   if (document.fonts) document.fonts.ready.then(measure);
-  if (!still) driftCards();
 })();

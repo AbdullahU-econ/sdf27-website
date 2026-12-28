@@ -23,10 +23,10 @@
     })();
   </script>
 
-  <!-- Google Fonts: Cormorant Garamond & Plus Jakarta Sans (latin + latin-ext for full Bosnian & Turkish diacritics) -->
+  <!-- Google Fonts: Source Serif 4 (titles), Cinzel (forum name) & Plus Jakarta Sans (latin + latin-ext for full Bosnian & Turkish diacritics) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
   <!-- Site stylesheet -->
   <link rel="stylesheet" href="css/sdf-v2.css" />
@@ -91,10 +91,11 @@
 
     <!-- Concise Top Title Block (Strictly 3 Stacked Text Elements; Eyebrow 1 of 2) -->
     <div class="hero-header-block">
+      <span class="lily-mark" aria-hidden="true"></span>
       <span class="eyebrow-tag hero-eyebrow" data-i18n="hero.dateVenue">
         3–6 May 2027 · International University of Sarajevo
       </span>
-      <h1 class="hero-main-title" data-i18n="hero.title">
+      <h1 class="hero-main-title" lang="en" data-i18n="hero.title">
         Sarajevo Diplomacy Forum&nbsp;’27
       </h1>
       <p class="hero-motto-line" data-i18n="hero.motto">
@@ -133,12 +134,6 @@
   <!-- ========================================================================
        SHORT SUMMARIES; the detail lives on program / organizers / partnership pages
        ======================================================================== -->
-  <!-- Drifting topics, filled by renderRibbons() in js/ui-app.js; the same topics are in the text -->
-  <div class="ribbons" aria-hidden="true">
-    <div class="ribbon"><div class="ribbon-track" data-ribbon="home.topics.0"></div></div>
-    <div class="ribbon"><div class="ribbon-track" data-ribbon="home.topics.1"></div></div>
-  </div>
-
   <main>
     <section id="about" class="scene scene--about">
       <div class="sdf-container meet">
@@ -167,10 +162,18 @@
     <section class="scene scene--cards">
       <div class="sdf-container">
         <h2 class="scene-title" data-i18n="home.cardsHeading">Countries at the table</h2>
-        <p class="page-lead" data-i18n="home.cardsLead">Choose a card to open that country’s file.</p>
+        <p class="page-lead" data-i18n="home.cardsLead">Turn the stand and choose a flag to open that country’s file.</p>
       </div>
-      <!-- Filled by renderCountryCards() in js/ui-app.js -->
-      <ul class="cards-row"></ul>
+      <!-- Round flag stand: drawn by js/hall-stage.js, the name below it by renderHomeCountry() in js/ui-app.js -->
+      <div id="homeStand" class="home-stand">
+        <canvas class="plaza-canvas" aria-hidden="true"></canvas>
+        <div class="flag-ring-viewport" aria-hidden="true"></div>
+      </div>
+      <div class="stand-controls">
+        <button type="button" class="chamber-step-btn" data-stand-step="-1" data-i18n-aria="hero.prevLabel" aria-label="Previous Delegation"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M10 3.5L5.5 8L10 12.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+        <a id="homeCountry" class="stand-country" href="#delegations=BIH" aria-live="polite"></a>
+        <button type="button" class="chamber-step-btn" data-stand-step="1" data-i18n-aria="hero.nextLabel" aria-label="Next Delegation"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M6 3.5L10.5 8L6 12.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+      </div>
     </section>
 
     <section id="tracks" class="scene scene--table">
@@ -190,7 +193,7 @@
             <div class="table-top" aria-hidden="true"></div>
             <ul class="seats">
               <li style="--i: 0"><button type="button" class="seat" aria-pressed="true" aria-controls="seatDetail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 9h7M7 12.5h7M7 16h4"></path></svg><span data-i18n="home.tracks.0.title">Press</span></button></li>
-              <li style="--i: 1"><button type="button" class="seat" aria-pressed="false" aria-controls="seatDetail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v5h5v6h-5v5H9v-5H4V9h5z"></path></svg><span data-i18n="home.tracks.1.title">Health</span></button></li>
+              <li style="--i: 1"><button type="button" class="seat" aria-pressed="false" aria-controls="seatDetail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 4.6a8.6 8.6 0 1 0 0 14.8a7.4 7.4 0 1 1 0-14.8z"></path></svg><span data-i18n="home.tracks.1.title">Health</span></button></li>
               <li style="--i: 2"><button type="button" class="seat" aria-pressed="false" aria-controls="seatDetail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M8 20h8M5 7h14M5 7l-2.5 6h5zM19 7l-2.5 6h5z"></path></svg><span data-i18n="home.tracks.2.title">Law</span></button></li>
               <li style="--i: 3"><button type="button" class="seat" aria-pressed="false" aria-controls="seatDetail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 16v-4M12 16V8M17 16V4"></path></svg><span data-i18n="home.tracks.3.title">Economy</span></button></li>
               <li style="--i: 4"><button type="button" class="seat" aria-pressed="false" aria-controls="seatDetail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM3 12h18M12 3c4 4 4 14 0 18c-4-4-4-14 0-18"></path></svg><span data-i18n="home.tracks.4.title">Foreign Affairs</span></button></li>
@@ -205,6 +208,7 @@
     </section>
 
     <section id="mission" class="scene scene--text">
+      <div class="text-photo" aria-hidden="true"></div>
       <div class="sdf-container">
         <div class="text-head">
           <h2 class="scene-title" data-i18n="home.textHeading">Our words, agreed</h2>
@@ -232,14 +236,17 @@
         <!-- The river is drawn by js/home-motion.js, the days by renderProgram() in js/ui-app.js -->
         <div class="river-wrap">
           <svg class="river" aria-hidden="true"><path class="river-bed"></path><path class="river-water"></path></svg>
-          <svg class="boat" viewBox="0 0 58 40" aria-hidden="true"><path d="M29 2L43 24H15Z" fill="#FFFDF8" stroke="#142440" stroke-width="2" stroke-linejoin="round"></path><path d="M2 20L15 24H43L56 20L46 38H12Z" fill="#ECE7DC" stroke="#142440" stroke-width="2" stroke-linejoin="round"></path></svg>
+          <span class="river-mark" aria-hidden="true"></span>
           <ol id="homeProgram" class="river-days"></ol>
         </div>
       </div>
     </section>
 
     <section class="scene scene--close">
+      <!-- The Old Bridge of Mostar at dusk -->
+      <div class="close-photo" aria-hidden="true"></div>
       <div class="sdf-container" data-reveal>
+        <span class="lily-mark" aria-hidden="true"></span>
         <h2 class="scene-title" data-i18n="closing.heading">Applications open in March 2027</h2>
         <p class="page-lead" data-i18n="closing.lead">See how you can take part as a delegate or as an observer.</p>
         <a href="apply.html" class="btn-gold hero-action-btn"><span data-i18n="closing.cta">View application options</span> <span aria-hidden="true">→</span></a>
@@ -252,47 +259,27 @@
        ======================================================================== -->
   <div id="chamberBackdrop" class="chamber-backdrop" aria-hidden="true"></div>
   <section id="delegationChamber" class="delegation-chamber" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="chamberTitle">
-    <!-- Bespoke Dark UN Midnight-Slate Architectural Rotunda Backdrop -->
-    <div class="chamber-rotunda-bg" aria-hidden="true"></div>
+    <!-- Sarajevo City Hall in the evening; js/hall-stage.js lines it up with the terrace -->
+    <div class="chamber-photo" aria-hidden="true"></div>
 
-    <!-- Full-Bleed 3D Monumental Flag Ring Stage -->
+    <!-- Terrace and round stand (canvas), flags standing on it -->
     <div class="chamber-stage-area">
       <canvas id="plazaCanvas" class="plaza-canvas" aria-hidden="true"></canvas>
-      <div id="flagRingViewport" class="flag-ring-viewport" aria-label="Ceremonial Flag Ring"></div>
+      <div id="flagRingViewport" class="flag-ring-viewport"></div>
     </div>
 
-    <!-- Top Chamber Bar: Brand + Title + Orbit Controls + Return to Hall -->
+    <!-- Top Chamber Bar: Brand + Title + Return to Hall -->
     <header class="chamber-topbar">
       <div class="chamber-topbar-left">
         <div class="capsule-brand">
           <img src="assets/sdf27-emblem.svg" alt="Sarajevo Diplomacy Forum ’27 Logo" class="capsule-logo-img" />
           <span class="capsule-brand-stack">
-            <span class="capsule-brand-main">SARAJEVO</span>
-            <span class="capsule-brand-sub">DIPLOMACY FORUM <em>’27</em></span>
+            <span>SARAJEVO</span><span>DIPLOMACY</span><span>FORUM</span>
           </span>
+          <span class="capsule-brand-year">’27</span>
         </div>
         <span class="chamber-topbar-divider" aria-hidden="true"></span>
         <h2 id="chamberTitle" class="chamber-topbar-title" data-i18n="chamber.title">Delegation Flag Chamber</h2>
-      </div>
-
-      <div class="chamber-orbit-bar">
-        <button type="button" id="heroPrevBtn" class="podium-step-btn" data-i18n-aria="hero.prevLabel" aria-label="Previous Delegation">
-          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-            <path d="M10 3.5L5.5 8L10 12.5" stroke-linecap="round" stroke-linejoin="round"></path>
-          </svg>
-        </button>
-
-        <div class="podium-identity">
-          <div id="podiumFlagCrest" class="podium-flag-crest" aria-hidden="true"></div>
-          <span id="podiumIsoBadge" class="podium-iso-badge">BIH</span>
-          <span id="podiumCountryName" class="podium-country-name">Bosnia and Herzegovina</span>
-        </div>
-
-        <button type="button" id="heroNextBtn" class="podium-step-btn" data-i18n-aria="hero.nextLabel" aria-label="Next Delegation">
-          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-            <path d="M6 3.5L10.5 8L6 12.5" stroke-linecap="round" stroke-linejoin="round"></path>
-          </svg>
-        </button>
       </div>
 
       <button type="button" id="closeChamberBtn" class="btn-obsidian chamber-close-btn">
@@ -360,9 +347,19 @@
     </aside>
     </div>
 
-    <!-- Bottom Orbit Hint -->
+    <!-- All delegations: small flags, filled by js/ui-app.js -->
     <div class="chamber-bottom-bar">
-      <span class="chamber-drag-hint font-mono-code" data-i18n="chamber.dragHint">Drag · Scroll · Arrow Keys</span>
+      <button type="button" id="heroPrevBtn" class="chamber-step-btn" data-i18n-aria="hero.prevLabel" aria-label="Previous Delegation">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <path d="M10 3.5L5.5 8L10 12.5" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+      </button>
+      <div id="chamberRail" class="chamber-rail" role="group" data-i18n-aria="chamber.pullLabel" aria-label="Delegations"></div>
+      <button type="button" id="heroNextBtn" class="chamber-step-btn" data-i18n-aria="hero.nextLabel" aria-label="Next Delegation">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <path d="M6 3.5L10.5 8L6 12.5" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+      </button>
     </div>
   </section>
 
@@ -374,7 +371,6 @@
   <script src="js/flags-data.js"></script>
   <script src="js/i18n-data.js"></script>
   <script src="js/hall-stage.js"></script>
-  <script src="js/ribbons.js"></script>
   <script src="js/home-motion.js"></script>
   <script src="js/ui-app.js"></script>
 </body>

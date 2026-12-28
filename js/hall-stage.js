@@ -1,14 +1,11 @@
 /**
- * SDF '27 — Monumental Indoor Diplomatic Summit Stage & 3D Analytical Pinhole Flag Engine
- * Mounts onto #plazaCanvas and #flagRingViewport inside #heroStage (#hallBackdrop stays 100% static).
+ * SDF '27: flags on a round stand that turns. Used twice on index.html with the same code:
+ *  - flag chamber: .chamber-photo (city), #plazaCanvas (terrace and stand), #flagRingViewport (flags)
+ *  - home page:    #homeStand; turns with the scroll or by hand, a press on a flag opens the chamber
  *
- * Preserves 100% of V1's 60+ FPS & file:/// safety architecture:
- * - Zero ES modules (classic IIFE exposing window.SDF3DCamera)
- * - Zero getImageData() / toDataURL() calls anywhere (100% file:/// SecurityError-free)
- * - Zero live CSS filter: blur() anywhere in hero
- * - Focus by darkening, never blur: non-selected flags are dimmed in the shader, poles via 4 pre-baked tiers
- * - Pre-computed Float32Array wave & trigonometry LUTs
- * - Pure 'source-over' column slice blitting & zero idle DOM writes when camera is stationary
+ * - No ES modules, no getImageData() / toDataURL(): works from file:///
+ * - Unselected flags are dimmed in the shader, never blurred
+ * - Only one stand is drawn at a time, and only while it is on screen; both share cloth and textures
  */
 (function () {
   'use strict';
@@ -36,644 +33,74 @@
       : FALLBACK_COUNTRIES;
   }
 
-  // ==================== 3D WORLD GEOMETRY CONSTANTS ====================
-  var R = 11.20;             // Spacious 19-nation outdoor UN Flag Plaza ring radius
-  var R_plaza = 12.90;       // Round table radius
-  var H_pole = 9.40;         // Towering 9.4m outdoor structural UN flagpole height
-  var W_flag = 3.24;         // Protocol flag width (3:2, 88% inter-pole chord presence)
-  var H_flag = 2.16;         // Protocol flag height (3:2, 4.35:1 ceremonial pole-to-flag ratio)
-
-  // ==================== RUNTIME STATE ====================
-  var initialized = false;
-  var rafId = 0;
-  var countries = getCountries();
-  var total = countries.length;
-
   var reducedMotionQuery = window.matchMedia
     ? window.matchMedia('(prefers-reduced-motion: reduce)')
     : { matches: false };
   var prefersReducedMotion = !!reducedMotionQuery.matches;
 
-  var currentPos = 0;
-  var targetPos = 0;
-  var lastActiveIdx = -1;
-  var frameCount = 0;
+  /* Lengths are in flag lengths. RING: poles; CAM: viewer to the front pole; EYE: eye level in pole heights */
+  var RING = 2.4;
+  var CAM = 5.5;
+  var EYE = 0.55;
+  var RIM = RING + 0.42;       // Upper step of the stand
+  var RIM_LOW = RING + 0.75;   // Lower step
+  var HUB = 0.95;              // Still middle part with the lily
+  var STEP_H = 0.085;
+  var FRONT = Math.asin(0.5 / RING); // Turned a little, so that the lily shows between two poles
+  var LILY = 'M50 3C55 17 66 27 66 45C66 60 58 68 56 80H44C42 68 34 60 34 45C34 27 45 17 50 3ZM60 80C61 66 68 62 70 48C72 34 84 26 93 34C102 42 98 58 86 60C79 61 75 56 77 51C81 54 87 52 87 46C87 40 80 40 79 47C77 62 70 67 67 80ZM40 80C39 66 32 62 30 48C28 34 16 26 7 34C-2 42 2 58 14 60C21 61 25 56 23 51C19 54 13 52 13 46C13 40 20 40 21 47C23 62 30 67 33 80ZM27 84H73V91H27ZM44 95H56C56 104 54 111 50 119C46 111 44 104 44 95ZM60 95H69C70 103 76 107 85 104C78 114 61 112 60 95ZM40 95H31C30 103 24 107 15 104C22 114 39 112 40 95Z';
 
-  var isDragging = false;
-  var dragStartX = 0;
-  var dragStartY = 0;
-  var dragStartPos = 0;
-  var dragMoved = false;
-  var dragLockedHorizontal = false;
-  var activePointerId = null;
-
-  var heroVisible = true;
-  var heroIntersecting = true;
-  var chamberOpen = false;
-  var initialPrepaintDone = false;
-
-  // Intro sweep state (unified 8.000s master clock via setIntroProgress, or standalone playIntroSweep)
-  var introSweep = {
-    active: false,
-    external: false,
-    startTime: 0,
-    duration: 5000,
-    fromPos: 4.5, // ~135 degrees sweep across GBR -> FRA -> DEU -> TUR -> BIH
-    toPos: 0
-  };
-  var lastFrameMs = 0;
-  var prevCamAngleForPhysics = NaN;
-
-  // DOM mounts
-  var heroStageEl = null;
-  var plazaCanvas = null;
-  var plazaCtx = null;
-  var viewportEl = null;
-
-  // Flag & pole collections
-  var poleRefs = [];
-  var flagRenderers = [];
-
-  // Dirty-tracking for zero idle DOM/canvas writes
-  var plazaDirty = true;
-  var lastPlazaAngle = NaN;
-  var lastPlazaSw = 0;
-  var lastPlazaSh = 0;
-  var lastPlazaDpr = 0;
-
-  var lastLayoutCamAngle = NaN;
-  var lastLayoutSw = 0;
-  var lastLayoutSh = 0;
-
-  // ==================== PRE-COMPUTED TRIGONOMETRY LUTS ====================
-  var SEG_72 = 72;
-  var SIN_72 = new Float32Array(SEG_72);
-  var COS_72 = new Float32Array(SEG_72);
-  for (var k72 = 0; k72 < SEG_72; k72++) {
-    var a72 = (k72 / SEG_72) * TWO_PI;
-    SIN_72[k72] = Math.sin(a72);
-    COS_72[k72] = Math.cos(a72);
-  }
-
-  var SEG_36 = 36;
-  var SIN_36 = new Float32Array(SEG_36);
-  var COS_36 = new Float32Array(SEG_36);
-  for (var k36 = 0; k36 < SEG_36; k36++) {
-    var a36 = (k36 / SEG_36) * TWO_PI;
-    SIN_36[k36] = Math.sin(a36);
-    COS_36[k36] = Math.cos(a36);
-  }
-
-
-  var SEG_12 = 12;
-  var SIN_12 = new Float32Array(SEG_12);
-  var COS_12 = new Float32Array(SEG_12);
-  for (var k12 = 0; k12 < SEG_12; k12++) {
-    var a12 = (k12 / SEG_12) * TWO_PI;
-    SIN_12[k12] = Math.sin(a12);
-    COS_12[k12] = Math.cos(a12);
-  }
-
-  var SEG_8 = 8;
-  var SIN_8 = new Float32Array(SEG_8);
-  var COS_8 = new Float32Array(SEG_8);
-  for (var k8 = 0; k8 < SEG_8; k8++) {
-    var a8 = (k8 / SEG_8) * TWO_PI;
-    SIN_8[k8] = Math.sin(a8);
-    COS_8[k8] = Math.cos(a8);
-  }
-
-  // ==================== ANALYTICAL 3D PINHOLE CAMERA ====================
-  function getNormalizedIndex(val) {
-    return ((val % total) + total) % total;
-  }
-
-  function getCamAngle() {
-    return currentPos * (TWO_PI / total);
-  }
-
-  // Dossier panel footprint: 1 = panel open (ring centred in the free area on its left), 0 = minimised
-  var dossierDockEl = null;
-  var dossierShift = -1;
-  var dossierFreeW = 0;
-
-  function updateDossierShift(sw) {
-    if (!dossierDockEl) dossierDockEl = document.querySelector('.chamber-dossier-dock');
-    var open = !!(dossierDockEl && heroStageEl && sw >= 680 &&
-      !heroStageEl.classList.contains('is-dossier-collapsed'));
-    if (open) dossierFreeW = dossierDockEl.offsetLeft;
-    var target = open ? 1 : 0;
-    if (dossierShift === target) return;
-    if (dossierShift < 0 || prefersReducedMotion || Math.abs(target - dossierShift) < 0.002) {
-      dossierShift = target;
-    } else {
-      dossierShift += (target - dossierShift) * 0.12;
-    }
-    plazaDirty = true;
-  }
-
-  function getCamParams(sw, sh) {
-    var p = getBaseCamParams(sw, sh);
-    if (dossierShift > 0) {
-      p.cx += (dossierFreeW * 0.46 - p.cx) * dossierShift;
-    }
-    return p;
-  }
-
-  function getBaseCamParams(sw, sh) {
-    if (sw < 680) {
-      return {
-        D_cam: 30.2,
-        H_cam: 6.95,
-        pitch: 0.145,
-        f: Math.max(410, sw * 1.04),
-        cx: sw * 0.50,
-        cy: sh * 0.365
-      };
-    }
-    if (sw < 1180) {
-      return {
-        D_cam: 28.8,
-        H_cam: 6.75,
-        pitch: 0.145,
-        f: Math.min(860, Math.max(690, sw * 0.78)),
-        cx: sw * 0.385,
-        cy: sh * 0.555
-      };
-    }
-    return {
-      D_cam: 28.6,
-      H_cam: 6.75,
-      pitch: 0.145,
-      f: Math.min(890, sh * 0.99),
-      cx: sw * 0.45,
-      cy: sh * 0.56
-    };
-  }
-
-  // ==================== PALAIS DES NATIONS PHOTO ↔ FLOOR HORIZON LOCK ====================
-  var backdropEl = null;
-
-  function syncChamberBackdrop(horizonY) {
-    if (!backdropEl) backdropEl = document.querySelector('.chamber-rotunda-bg');
-    if (!backdropEl) return;
-    backdropEl.style.backgroundSize = '';
-    backdropEl.style.backgroundPosition = '';
-    backdropEl.style.height = Math.max(200, Math.round(horizonY + 1)) + 'px';
-  }
-
-  function project(wx, wy, wz, sw, sh, camAngleOverride) {
-    var a = camAngleOverride !== undefined ? camAngleOverride : getCamAngle();
-    var p = getCamParams(sw, sh);
-
-    var cosA = Math.cos(a);
-    var sinA = Math.sin(a);
-    var rx = wx * cosA - wz * sinA;
-    var rz = wx * sinA + wz * cosA;
-
-    var dx = rx;
-    var dy = wy - p.H_cam;
-    var dz = rz - p.D_cam;
-
-    var cosP = Math.cos(p.pitch);
-    var sinP = Math.sin(p.pitch);
-    var zc = -dz * cosP - dy * sinP;
-    var yc = dy * cosP - dz * sinP;
-
-    var safeZc = zc > 0.2 ? zc : 0.2;
-    var scale = p.f / safeZc;
-    return {
-      sx: p.cx + dx * scale,
-      sy: p.cy - yc * scale,
-      zc: safeZc,
-      scale: scale
-    };
-  }
-
-  // ==================== FOCUS DIMMING (selected flag full colour, the rest sharp but darker) ====================
-  // ad = distance from the selected flag. Constant from ad 3 on, matching getTierIndexForAd.
-  var FLAG_DIM_NEAR = 0.34;
-  var FLAG_DIM_FAR = 0.52;
-
+  /* ad = places from the selected flag. Constant from 3 on, matching getTierIndexForAd */
   function getFlagDim(ad) {
     var near = Math.min(1, ad);
     near = near * near * (3 - 2 * near);
     var far = Math.max(0, Math.min(1, (ad - 1) / 2));
-    return FLAG_DIM_NEAR * near + (FLAG_DIM_FAR - FLAG_DIM_NEAR) * far;
+    return 0.18 * near + 0.27 * far;
   }
 
-  // ==================== PROCEDURAL OBSIDIAN MARBLE & CONTACT SHADOW SPRITES ====================
-  function createObsidianMarbleTileCanvas() {
-    var tile = document.createElement('canvas');
-    tile.width = 128;
-    tile.height = 128;
-    var tctx = tile.getContext('2d');
-    tctx.clearRect(0, 0, 128, 128);
+  // ==================== LIGHT SPRITES ====================
+  function createGlowSprite() {
+    var c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 128;
+    var cctx = c.getContext('2d');
+    var g = cctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, 'rgba(255, 226, 170, 0.95)');
+    g.addColorStop(0.25, 'rgba(250, 205, 136, 0.45)');
+    g.addColorStop(0.6, 'rgba(226, 170, 98, 0.12)');
+    g.addColorStop(1, 'rgba(226, 170, 98, 0)');
+    cctx.fillStyle = g;
+    cctx.fillRect(0, 0, 128, 128);
+    return c;
+  }
 
-    // Subtle deep midnight mineral strata
-    for (var y = 0; y < 128; y += 4) {
-      var h = ((y * 31 + 17) ^ (y * 11)) & 31;
-      if (h < 8) {
-        tctx.fillStyle = 'rgba(155, 185, 228, 0.12)';
-        tctx.fillRect(0, y, 128, 1);
-      } else if (h > 23) {
-        tctx.fillStyle = 'rgba(2, 6, 14, 0.30)';
-        tctx.fillRect(0, y, 128, 1 + (h & 1));
-      }
+  /* Light of a floor lamp shining up along the pole */
+  function createBeamSprite() {
+    var c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 256;
+    var cctx = c.getContext('2d');
+    for (var x = 0; x < 128; x++) {
+      var across = Math.pow(Math.cos((x - 63.5) / 64 * Math.PI / 2), 2.4);
+      cctx.fillStyle = 'rgba(255, 222, 165, ' + (across * 0.5).toFixed(3) + ')';
+      cctx.fillRect(x, 0, 1, 256);
     }
-
-    // Delicate diagonal champagne-quartz & slate micro-veins
-    tctx.lineWidth = 0.85;
-    for (var v = 0; v < 7; v++) {
-      var startX = (v * 23) % 128;
-      var startY = (v * 37) % 128;
-      tctx.strokeStyle = (v % 3 === 0)
-        ? 'rgba(200, 169, 106, 0.15)'
-        : 'rgba(130, 164, 214, 0.14)';
-      tctx.beginPath();
-      tctx.moveTo(startX, startY);
-      tctx.bezierCurveTo(
-        startX + 26, startY + 14 - (v % 3) * 8,
-        startX + 54, startY + 32 + (v % 2) * 9,
-        startX + 86, startY + 46
-      );
-      tctx.stroke();
-    }
-
-    // Polished crystalline micro-flecks
-    for (var i = 0; i < 180; i++) {
-      var rx = ((i * 59 + 19) ^ (i * 23)) & 127;
-      var ry = ((i * 41 + 43) ^ (i * 13)) & 127;
-      var rw = 1 + (i % 4);
-      if (i % 4 === 0) {
-        tctx.fillStyle = 'rgba(212, 182, 120, 0.16)';
-      } else if (i % 3 === 0) {
-        tctx.fillStyle = 'rgba(176, 204, 242, 0.16)';
-      } else {
-        tctx.fillStyle = 'rgba(2, 7, 16, 0.28)';
-      }
-      tctx.fillRect(rx, ry, rw, 1);
-    }
-
-    return tile;
+    var fade = cctx.createLinearGradient(0, 0, 0, 256);
+    fade.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    fade.addColorStop(1, 'rgba(0, 0, 0, 1)');
+    cctx.globalCompositeOperation = 'destination-in';
+    cctx.fillStyle = fade;
+    cctx.fillRect(0, 0, 128, 256);
+    return c;
   }
 
-  function createOccSpriteCanvas() {
-    var sp = document.createElement('canvas');
-    sp.width = 64;
-    sp.height = 64;
-    var sctx = sp.getContext('2d');
-    var g = sctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-    g.addColorStop(0.00, 'rgba(1, 4, 10, 0.78)');
-    g.addColorStop(0.38, 'rgba(2, 7, 16, 0.48)');
-    g.addColorStop(0.72, 'rgba(3, 9, 20, 0.16)');
-    g.addColorStop(1.00, 'rgba(3, 9, 20, 0)');
-    sctx.fillStyle = g;
-    sctx.fillRect(0, 0, 64, 64);
-    return sp;
-  }
+  var glowSprite = createGlowSprite();
+  var beamSprite = createBeamSprite();
 
-  function createPedestalGlowSprite() {
-    var sp = document.createElement('canvas');
-    sp.width = 64;
-    sp.height = 64;
-    var sctx = sp.getContext('2d');
-    var g = sctx.createRadialGradient(32, 32, 2, 32, 32, 32);
-    g.addColorStop(0.00, 'rgba(218, 188, 124, 0.22)');
-    g.addColorStop(0.48, 'rgba(200, 169, 106, 0.08)');
-    g.addColorStop(1.00, 'rgba(200, 169, 106, 0)');
-    sctx.fillStyle = g;
-    sctx.fillRect(0, 0, 64, 64);
-    return sp;
-  }
-
-  var obsidianMarbleTile = createObsidianMarbleTileCanvas();
-  var obsidianPattern = null;
-  var occSprite = createOccSpriteCanvas();
-  var pedestalGlowSprite = createPedestalGlowSprite();
-
-  var OBSIDIAN_MARBLE_RGB = [
-    [7, 18, 35],
-    [9, 22, 43],
-    [11, 26, 49],
-    [8, 20, 38],
-    [12, 29, 54]
-  ];
-
-  // ==================== 3D SUMMIT PLATFORM & MONOCHROME GOLD CENTER SEAL ====================
-  function traceProjectedCircle36(ctx, radius, wy, offX, offZ, sw, sh, camAngle) {
+  function fillEllipse(ctx, x, y, rx, ry, fill) {
     ctx.beginPath();
-    for (var k = 0; k < SEG_36; k++) {
-      var p = project(radius * SIN_36[k] + offX, wy, radius * COS_36[k] + offZ, sw, sh, camAngle);
-      if (k === 0) ctx.moveTo(p.sx, p.sy);
-      else ctx.lineTo(p.sx, p.sy);
-    }
-    ctx.closePath();
-  }
-
-  function traceProjectedCircle72(ctx, radius, wy, offX, offZ, sw, sh, camAngle) {
-    ctx.beginPath();
-    for (var k = 0; k < SEG_72; k++) {
-      var p = project(radius * SIN_72[k] + offX, wy, radius * COS_72[k] + offZ, sw, sh, camAngle);
-      if (k === 0) ctx.moveTo(p.sx, p.sy);
-      else ctx.lineTo(p.sx, p.sy);
-    }
-    ctx.closePath();
-  }
-
-  function traceFloorPolyline(ctx, pts, sw, sh, camAngle, closeIt, zOffset) {
-    var zOff = zOffset || 0;
-    ctx.beginPath();
-    for (var i = 0; i < pts.length; i++) {
-      var p = project(pts[i][0], 0, pts[i][1] + zOff, sw, sh, camAngle);
-      if (i === 0) ctx.moveTo(p.sx, p.sy);
-      else ctx.lineTo(p.sx, p.sy);
-    }
-    if (closeIt) ctx.closePath();
-  }
-
-  // Minimalist Geometric Vector Glyphs for Engraved 'SDF ’27' Floor Seal (100% 3D floor-projected)
-  var SEAL_GLYPHS = {
-    S: [
-      [[0.36, -0.44], [0.22, -0.52], [-0.14, -0.52], [-0.32, -0.40], [-0.32, -0.22], [-0.14, -0.08], [0.18, 0.04], [0.34, 0.18], [0.34, 0.38], [0.16, 0.52], [-0.20, 0.52], [-0.36, 0.42]]
-    ],
-    D: [
-      [[-0.32, -0.52], [-0.32, 0.52]],
-      [[-0.32, -0.52], [0.06, -0.52], [0.28, -0.36], [0.36, -0.14], [0.36, 0.14], [0.28, 0.36], [0.06, 0.52], [-0.32, 0.52]]
-    ],
-    F: [
-      [[-0.30, 0.52], [-0.30, -0.52], [0.32, -0.52]],
-      [[-0.30, -0.02], [0.20, -0.02]]
-    ],
-    APOS: [
-      [[0.06, -0.52], [0.06, -0.30], [-0.08, -0.12]]
-    ],
-    '2': [
-      [[-0.32, -0.34], [-0.16, -0.52], [0.16, -0.52], [0.32, -0.36], [0.32, -0.16], [0.12, 0.08], [-0.34, 0.52], [0.36, 0.52]]
-    ],
-    '7': [
-      [[-0.34, -0.52], [0.34, -0.52], [-0.08, 0.52]]
-    ]
-  };
-
-  function drawProjectedSealText(ctx, sw, sh) {
-    // Project crisp flush-etched 'SDF ’27' onto the y=0 marble floor plane
-    var chars = [
-      { key: 'S', cx: -1.18 },
-      { key: 'D', cx: -0.74 },
-      { key: 'F', cx: -0.31 },
-      { key: 'APOS', cx: 0.29 },
-      { key: '2', cx: 0.68 },
-      { key: '7', cx: 1.14 }
-    ];
-    var zBase = 1.44;
-    var sxScale = 0.27;
-    var szScale = 0.36;
-
-    // 1. Subtle recessed stone shadow pass (+0.036m z offset)
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgba(2, 6, 14, 0.58)';
-    ctx.lineWidth = Math.max(1.25, sw < 640 ? 1.35 : 2.1);
-    ctx.beginPath();
-    for (var c = 0; c < chars.length; c++) {
-      var item = chars[c];
-      var strokes = SEAL_GLYPHS[item.key];
-      for (var s = 0; s < strokes.length; s++) {
-        var poly = strokes[s];
-        for (var i = 0; i < poly.length; i++) {
-          var wx = item.cx + poly[i][0] * sxScale;
-          var wz = zBase + poly[i][1] * szScale + 0.036;
-          var p = project(wx, 0, wz, sw, sh, 0);
-          if (i === 0) ctx.moveTo(p.sx, p.sy);
-          else ctx.lineTo(p.sx, p.sy);
-        }
-      }
-    }
-    ctx.stroke();
-
-    // 2. Architectural etched satin-platinum inlay pass
-    ctx.strokeStyle = 'rgba(214, 223, 236, 0.54)';
-    ctx.lineWidth = Math.max(1.0, sw < 640 ? 1.1 : 1.75);
-    ctx.beginPath();
-    for (var c2 = 0; c2 < chars.length; c2++) {
-      var item2 = chars[c2];
-      var strokes2 = SEAL_GLYPHS[item2.key];
-      for (var s2 = 0; s2 < strokes2.length; s2++) {
-        var poly2 = strokes2[s2];
-        for (var i2 = 0; i2 < poly2.length; i2++) {
-          var wx2 = item2.cx + poly2[i2][0] * sxScale;
-          var wz2 = zBase + poly2[i2][1] * szScale;
-          var p2 = project(wx2, 0, wz2, sw, sh, 0);
-          if (i2 === 0) ctx.moveTo(p2.sx, p2.sy);
-          else ctx.lineTo(p2.sx, p2.sy);
-        }
-      }
-    }
-    ctx.stroke();
-  }
-
-  // Official SDF '27 Transparent Emblem Stamp for 3D Perspective-Projected Marble Floor Medallion (100% file:/// safe)
-  var floorEmblemStamp = null;
-  (function loadOfficialFloorEmblem() {
-    var img = new Image();
-    img.onload = function () {
-      var sz = 280;
-      var c = document.createElement('canvas');
-      c.width = sz;
-      c.height = sz;
-      var cctx = c.getContext('2d');
-      var aspect = (img.naturalWidth && img.naturalHeight) ? (img.naturalWidth / img.naturalHeight) : 1;
-      var drawH = sz * 0.86;
-      var drawW = drawH * aspect;
-      if (drawW > sz * 0.86) {
-        drawW = sz * 0.86;
-        drawH = drawW / aspect;
-      }
-      var dx = (sz - drawW) * 0.5;
-      var dy = (sz - drawH) * 0.5;
-      cctx.clearRect(0, 0, sz, sz);
-      cctx.drawImage(img, dx, dy, drawW, drawH);
-      floorEmblemStamp = c;
-      plazaDirty = true;
-    };
-    img.src = 'assets/sdf27-emblem.svg';
-  })();
-
-  // ==================== EVENING FLOOR & THE ROUND TABLE ====================
-  // Same table as the home page: walnut top, dark rim, navy centre, a wedge of light on the chosen seat.
-  // Colours follow the tokens in css/sdf-v2.css.
-  var TABLE_H = 0.62;        // Height of the table edge above the floor
-  var R_rim = R_plaza + 0.38;
-  var R_top = R_plaza - 0.16;
-  var R_centre = 6.3;
-  var R_seat = 0.82;
-
-  function fillCircle(ctx, radius, wy, sw, sh, fill) {
-    traceProjectedCircle72(ctx, radius, wy, 0, 0, sw, sh, 0);
+    ctx.ellipse(x, y, rx, ry, 0, 0, TWO_PI);
     ctx.fillStyle = fill;
     ctx.fill();
-  }
-
-  function strokeCircle(ctx, radius, sw, sh, color, width) {
-    traceProjectedCircle72(ctx, radius, 0, 0, 0, sw, sh, 0);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    ctx.stroke();
-  }
-
-  /* Slice of a ring between two angles; angle 0 faces the viewer */
-  function traceSlice(ctx, r0, r1, a0, a1, sw, sh) {
-    var steps = 10;
-    var i, a, p;
-    ctx.beginPath();
-    for (i = 0; i <= steps; i++) {
-      a = a0 + (a1 - a0) * i / steps;
-      p = project(r1 * Math.sin(a), 0, r1 * Math.cos(a), sw, sh, 0);
-      if (i) ctx.lineTo(p.sx, p.sy);
-      else ctx.moveTo(p.sx, p.sy);
-    }
-    for (i = steps; i >= 0; i--) {
-      a = a0 + (a1 - a0) * i / steps;
-      p = project(r0 * Math.sin(a), 0, r0 * Math.cos(a), sw, sh, 0);
-      ctx.lineTo(p.sx, p.sy);
-    }
-    ctx.closePath();
-  }
-
-  function renderCentre(ctx, camAngle, sw, sh) {
-    fillCircle(ctx, R_centre, 0, sw, sh, '#16253C');
-    strokeCircle(ctx, R_centre, sw, sh, '#452B1E', 2.4);
-    strokeCircle(ctx, R_centre * 0.9, sw, sh, 'rgba(201, 177, 137, 0.45)', 1.1);
-
-    if (!floorEmblemStamp) return;
-    var rLogo = R_centre * 0.7;
-    var pCenter = project(0, 0, 0, sw, sh, 0);
-    var rx = Math.max(14, Math.abs(project(rLogo, 0, 0, sw, sh, 0).sx - pCenter.sx));
-    var ry = Math.max(4, Math.abs(project(0, 0, rLogo, sw, sh, 0).sy - project(0, 0, -rLogo, sw, sh, 0).sy) * 0.5);
-    ctx.save();
-    ctx.translate(pCenter.sx, pCenter.sy);
-    ctx.scale(1, ry / rx);
-    ctx.rotate(camAngle);
-    ctx.drawImage(floorEmblemStamp, -rx, -rx, rx * 2, rx * 2);
-    ctx.restore();
-  }
-
-  function renderPlazaScene(camAngle, sw, sh) {
-    if (!plazaCanvas || !plazaCtx || sw <= 0 || sh <= 0) return;
-
-    // Cap DPR at 1.35 for locked 60+ FPS smooth orbit rendering
-    var dpr = Math.min(window.devicePixelRatio || 1, 1.35);
-    var sizeChanged = sw !== lastPlazaSw || sh !== lastPlazaSh || dpr !== lastPlazaDpr;
-    var angleChanged = isNaN(lastPlazaAngle) || Math.abs(camAngle - lastPlazaAngle) > 0.00005;
-
-    if (!plazaDirty && !sizeChanged && !angleChanged) {
-      return;
-    }
-    if (lastPlazaSw > 0 && !plazaDirty && !sizeChanged && (!chamberOpen || document.hidden)) {
-      return;
-    }
-
-    var horizonY = Math.min(
-      project(0, -TABLE_H, -27.5, sw, sh, 0).sy,
-      project(0, 0, -(R_plaza + 0.75), sw, sh, 0).sy - 22
-    );
-
-    if (sizeChanged || plazaDirty) {
-      syncChamberBackdrop(horizonY);
-    }
-
-    if (sizeChanged) {
-      plazaCanvas.width = Math.round(sw * dpr);
-      plazaCanvas.height = Math.round(sh * dpr);
-      lastPlazaSw = sw;
-      lastPlazaSh = sh;
-      lastPlazaDpr = dpr;
-    }
-
-    lastPlazaAngle = camAngle;
-    plazaDirty = false;
-
-    var ctx = plazaCtx;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.globalAlpha = 1;
-    ctx.clearRect(0, 0, sw, sh);
-
-    // 1. Floor; the photo above fades into the same navy
-    var floor = ctx.createLinearGradient(0, horizonY, 0, sh);
-    floor.addColorStop(0, '#16253C');
-    floor.addColorStop(1, '#203555');
-    ctx.fillStyle = floor;
-    ctx.fillRect(0, horizonY, sw, sh - horizonY);
-
-    // 2. Shadow under the table
-    for (var g = 5; g > 0; g--) {
-      fillCircle(ctx, R_rim + g * 0.28, -TABLE_H, sw, sh, 'rgba(6, 12, 24, 0.14)');
-    }
-
-    // 3. Table edge: the outline at floor height joined to the one at table height
-    var backY = project(0, 0, -R_rim, sw, sh, 0).sy;
-    var frontY = project(0, 0, R_rim, sw, sh, 0).sy;
-    var left = project(-R_rim, 0, 0, sw, sh, 0).sx;
-    var right = project(R_rim, 0, 0, sw, sh, 0).sx;
-    var edge = ctx.createLinearGradient(left, 0, right, 0);
-    edge.addColorStop(0, '#24150D');
-    edge.addColorStop(0.45, '#5A3A28');
-    edge.addColorStop(0.6, '#4A2F20');
-    edge.addColorStop(1, '#24150D');
-    for (var e = 0; e <= 8; e++) {
-      fillCircle(ctx, R_rim, -TABLE_H * (1 - e / 8), sw, sh, edge);
-    }
-
-    // 4. Rim and top
-    fillCircle(ctx, R_rim, 0, sw, sh, '#452B1E');
-    strokeCircle(ctx, R_rim - 0.03, sw, sh, 'rgba(230, 200, 160, 0.4)', 1.2);
-    var top = ctx.createLinearGradient(0, backY, 0, frontY);
-    top.addColorStop(0, '#5C3B28');
-    top.addColorStop(1, '#7C533A');
-    fillCircle(ctx, R_top, 0, sw, sh, top);
-
-    // 5. Light on the chosen seat: it stays in front while the table turns
-    var step = TWO_PI / total;
-    var beamStart = project(0, 0, R_centre, sw, sh, 0).sy;
-    var beam = ctx.createLinearGradient(0, beamStart, 0, frontY);
-    beam.addColorStop(0, '#B39A70');
-    beam.addColorStop(1, '#D9C39C');
-    traceSlice(ctx, R_centre, R_top, -step * 0.62, step * 0.62, sw, sh);
-    ctx.fillStyle = beam;
-    ctx.fill();
-
-    // 6. Seams between the places
-    ctx.strokeStyle = 'rgba(36, 21, 13, 0.38)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (var s = 0; s < total; s++) {
-      var ang = (s + 0.5) * step;
-      var pIn = project(R_centre * Math.sin(ang), 0, R_centre * Math.cos(ang), sw, sh, camAngle);
-      var pOut = project(R_top * Math.sin(ang), 0, R_top * Math.cos(ang), sw, sh, camAngle);
-      ctx.moveTo(pIn.sx, pIn.sy);
-      ctx.lineTo(pOut.sx, pOut.sy);
-    }
-    ctx.stroke();
-
-    renderCentre(ctx, camAngle, sw, sh);
-
-    // 7. A round place marker under every pole
-    for (var idx = 0; idx < total; idx++) {
-      var theta = idx * step;
-      var wx = R * Math.sin(theta);
-      var wz = R * Math.cos(theta);
-      var turn = Math.atan2(Math.sin(theta - camAngle), Math.cos(theta - camAngle));
-      traceProjectedCircle36(ctx, R_seat, 0, wx, wz, sw, sh, camAngle);
-      ctx.fillStyle = Math.abs(turn) < step * 0.5 ? '#7A3142' : '#5B2735';
-      ctx.fill();
-
-      var pBase = project(wx, 0, wz, sw, sh, camAngle);
-      var occRx = Math.max(4.5, 0.42 * pBase.scale);
-      var occRy = Math.max(1.6, occRx * 0.28);
-      ctx.drawImage(occSprite, pBase.sx - occRx, pBase.sy - occRy, occRx * 2, occRy * 2);
-    }
   }
 
   // ==================== PROCEDURAL DUCHESSE-SATIN WEAVE & ANISOTROPIC CONICAL FOLD LIGHT MAP ====================
@@ -753,7 +180,7 @@
   var POLE_BASE_Y = 908;
   var POLE_LEN = POLE_BASE_Y - POLE_TOP_Y; // 902
 
-  var POLE_TIER_DIM = [0, 0.20, 0.30, 0.38];
+  var POLE_TIER_DIM = [0, 0.14, 0.28, 0.42];
 
   function traceRoundRect(ctx, x, y, w, h, r) {
     var rad = Array.isArray(r) ? r : [r, r, r, r];
@@ -991,10 +418,12 @@
   // ==================== TRUE 3D VERLET / PBD CLOTH ENGINE & SHARED WEBGL1 SATIN SHADER ====================
   var FLAG_TEX_W = 512;
   var FLAG_TEX_H = 256; // Power-of-Two texture for WebGL1 hardware mipmaps (LINEAR_MIPMAP_LINEAR)
-  var OUT_W = 278;
-  var OUT_H = 218;      // Matches .flag-canvas (116% x 136%) around upright 3:2 .flag-fabric-wrap
-  var GL_W = 348;
-  var GL_H = 272;       // 1.25x supersampled single shared offscreen WebGL1 canvas
+  var LARGE = Math.min(window.innerWidth, window.innerHeight) >= 680;
+  var FLAG_TEX_SCALE = LARGE ? 2 : 1;
+  var OUT_W = LARGE ? 464 : 278;
+  var OUT_H = LARGE ? 364 : 218;      // Matches .flag-canvas (116% x 136%) around upright 3:2 .flag-fabric-wrap
+  var GL_W = LARGE ? 580 : 348;
+  var GL_H = LARGE ? 455 : 272;       // 1.25x supersampled single shared offscreen WebGL1 canvas
 
   var CLOTH_W = 1.0;
   var CLOTH_H = 2 / 3;  // 0.6666667 exact 3:2 ceremonial flag ratio
@@ -1033,9 +462,10 @@
   // Compose 512x256 Power-of-Two ceremonial satin texture (file:/// safe — zero getImageData/toDataURL)
   function composeFlagTextureCanvas(img) {
     var base = document.createElement('canvas');
-    base.width = FLAG_TEX_W;
-    base.height = FLAG_TEX_H;
+    base.width = FLAG_TEX_W * FLAG_TEX_SCALE;
+    base.height = FLAG_TEX_H * FLAG_TEX_SCALE;
     var bctx = base.getContext('2d');
+    bctx.scale(FLAG_TEX_SCALE, FLAG_TEX_SCALE);
     bctx.drawImage(img, 0, 0, FLAG_TEX_W, FLAG_TEX_H);
 
     // Subtle duchesse-satin diagonal micro-twill weave
@@ -1663,8 +1093,8 @@
       };
     }
 
-    var sw = FLAG_TEX_W / cols;
-    var sh = FLAG_TEX_H / rows;
+    var sw = src.width / cols;
+    var sh = src.height / rows;
     for (var r = 0; r < rows; r++) {
       for (var c = 0; c < cols; c++) {
         var i0 = r * stride + c;
@@ -1731,674 +1161,683 @@
     document.head.appendChild(st);
   }
 
-  // ==================== BUILD 12 INDOOR CEREMONIAL FLAGPOLES ====================
-  function buildFlagpoles() {
-    if (!viewportEl) return;
-    viewportEl.innerHTML = '';
-    poleRefs.length = 0;
-    flagRenderers.length = 0;
+  // ==================== SHARED FLAGS: picture, texture and cloth per country ====================
+  var flagAssets = {};
 
-    countries = getCountries();
-    total = countries.length;
-    var isCompactMesh = window.innerWidth < 768;
+  function getFlagAsset(country, idx) {
+    var asset = flagAssets[country.code];
+    if (asset) return asset;
+    var seed = idx * 1.43 + ((idx * 37) % 11) * 0.31;
+    asset = flagAssets[country.code] = {
+      cloth: createClothInstance(seed, window.innerWidth < 768),
+      texCanvas: null,
+      glTex: null,
+      ready: false
+    };
+    var img = new Image();
+    img.onload = function () {
+      asset.texCanvas = composeFlagTextureCanvas(img);
+      asset.glTex = createWebGLFlagTexture(asset.texCanvas);
+      asset.ready = true;
+      if (chamber) chamber.wake();
+      if (home) home.wake();
+    };
+    img.src = resolveFlagImageSrc(country.code);
+    return asset;
+  }
 
-    for (var i = 0; i < total; i++) {
-      (function (idx) {
-        var country = countries[idx];
+  function isOverlayOrFormBlocking() {
+    var active = document.activeElement;
+    return !!((active && (/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName) || active.isContentEditable)) ||
+      document.querySelector('.fihrist-overlay.is-open, [data-overlay-open="true"]'));
+  }
+
+  // ==================== ONE ROUND STAND ====================
+  /* opts: canvas, viewport, home (bool), onChange(country, index), onPress(country, index, isSelected) */
+  function createStage(opts) {
+    var canvas = opts.canvas;
+    var ctx = canvas.getContext('2d');
+    var viewport = opts.viewport;
+    var countries = getCountries();
+    var total = countries.length;
+    var flags = [];
+    var lilyEl = null;
+
+    var running = false;
+    var rafId = 0;
+    var frameCount = 0;
+    var lastFrameMs = 0;
+    var currentPos = 0;
+    var targetPos = 0;
+    var lastPos = NaN;
+    var activeIdx = -1;
+    var dirty = true;
+    var layout = null;
+    var drag = null;       // { id, x, y, pos, moved, lastX, lastT, speed }
+    var justDragged = false;
+
+    function normalize(n) {
+      return ((n % total) + total) % total;
+    }
+
+    function offsetFromCurrent(idx) {
+      return normalize(idx - currentPos + total / 2) - total / 2;
+    }
+
+    /* Flags near the front get more room than those at the back */
+    function angleAt(d) {
+      var a = d * TWO_PI / total;
+      return a + 0.35 * Math.sin(a) - FRONT;
+    }
+
+    // ---- Layout ----
+    var dockEl = null;
+    var photoEl = null;
+    var panelShift = -1;   // 1 = country panel open (the stage uses the area it leaves free), 0 = minimised
+    var panelFreeW = 0;
+
+    function updatePanelShift() {
+      if (!dockEl) dockEl = document.querySelector('.chamber-dossier-dock');
+      var open = !!dockEl && !document.getElementById('delegationChamber').classList.contains('is-dossier-collapsed');
+      if (open) panelFreeW = dockEl.offsetLeft;
+      var target = open ? 1 : 0;
+      if (panelShift === target) return;
+      if (panelShift < 0 || prefersReducedMotion || Math.abs(target - panelShift) < 0.002) panelShift = target;
+      else panelShift += (target - panelShift) * 0.12;
+      dirty = true;
+    }
+
+    function computeLayout(sw, sh) {
+      var small = sw < 680;
+      var areaW = sw;
+      var top = small ? 86 : 118;
+      var edgeY = sh;
+      var share = small ? 0.4 : 0.2;
+      if (opts.home) {
+        top = 12;
+        edgeY = sh - 14;
+      } else {
+        if (!small) areaW = sw + (panelFreeW - sw) * panelShift;
+        /* Phones: the panel is a bottom sheet, the stage ends above it */
+        else if (dockEl) edgeY = sh - 80 + (dockEl.offsetTop - sh + 80) * panelShift;
+        edgeY -= small ? (sh > 700 ? 64 : 10) : 96;
+        if (!small) {
+          share += 0.075 * panelShift;
+          top += 44 * (1 - panelShift);   // Clear of the minimised panel
+        }
+      }
+      var room = edgeY - top - (opts.home ? 0 : small ? 8 : 22);
+      /* Height taken by the pole, the front of the stand below it and its two steps */
+      var drop = EYE * (RIM_LOW - RING) / (CAM - RIM_LOW + RING);
+      var flagLen = Math.min(areaW * share, room / (1 / 0.6 * (1 + drop) + 2.4 * STEP_H));
+      var poleH = Math.min((room - 2.4 * STEP_H * flagLen) / (1 + drop), flagLen * (small ? 2.3 : 2.5));
+      var baseY = edgeY - (opts.home ? 0 : small ? 8 : 22) - drop * poleH - 2.4 * STEP_H * flagLen;
+      return {
+        x: areaW / 2 - 0.12 * flagLen,
+        areaW: areaW,
+        flagLen: flagLen,
+        poleH: poleH,
+        baseY: baseY,
+        edgeY: edgeY,
+        horizonY: baseY - poleH * EYE
+      };
+    }
+
+    /* angle and radius on the stand (radius in flag lengths), h pixels above it */
+    function project(angle, radius, h) {
+      var L = layout;
+      var z = RING - radius * Math.cos(angle);
+      var scale = CAM / Math.max(0.5, CAM + z);
+      return {
+        x: L.x + radius * Math.sin(angle) * L.flagLen * scale,
+        y: L.horizonY + (L.baseY - L.horizonY - h) * scale,
+        scale: scale,
+        z: z
+      };
+    }
+
+    /* assets/sarajevo-evening.jpg: size, eye level, middle of the city hall */
+    function placePhoto(sw) {
+      if (!photoEl) photoEl = document.querySelector('.chamber-photo');
+      var L = layout;
+      var scale = Math.max(sw / 1710, L.horizonY / 672, sw < 680 ? 0.5 : 0.8);
+      var left = Math.min(0, Math.max(sw - 1710 * scale, L.areaW * 0.5 - 490 * scale));
+      photoEl.style.backgroundSize = (1710 * scale).toFixed(1) + 'px auto';
+      photoEl.style.backgroundPosition = left.toFixed(1) + 'px ' + (L.horizonY - 672 * scale).toFixed(1) + 'px';
+    }
+
+    // ---- Drawing the stand ----
+    function traceArc(radius, h, from, to, move) {
+      var steps = Math.max(2, Math.ceil(Math.abs(to - from) / 0.06));
+      for (var i = 0; i <= steps; i++) {
+        var p = project(from + (to - from) * i / steps, radius, h);
+        if (i || !move) ctx.lineTo(p.x, p.y);
+        else ctx.moveTo(p.x, p.y);
+      }
+    }
+
+    function disc(radius, h, fill, stroke, width) {
+      ctx.beginPath();
+      traceArc(radius, h, 0, TWO_PI, true);
+      ctx.closePath();
+      if (fill) {
+        ctx.fillStyle = fill;
+        ctx.fill();
+      }
+      if (stroke) {
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = width || 1;
+        ctx.stroke();
+      }
+    }
+
+    /* Side of a round step: the space between its two outlines */
+    function drum(radius, h0, h1, fill) {
+      var wide = Math.acos(Math.min(1, radius / (CAM + RING)));  // Where the outline is widest
+      ctx.beginPath();
+      traceArc(radius, h1, -wide, wide, true);
+      traceArc(radius, h0, wide, -wide, false);
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+
+    function sideShade(radius) {
+      var half = radius * layout.flagLen;
+      var g = ctx.createLinearGradient(layout.x - half, 0, layout.x + half, 0);
+      g.addColorStop(0, '#0E1A2E');
+      g.addColorStop(0.4, '#2F4465');
+      g.addColorStop(0.6, '#293D5D');
+      g.addColorStop(1, '#0C1728');
+      return g;
+    }
+
+    /* Terrace floor and parapet of the flag chamber */
+    function renderTerrace(sw) {
+      var L = layout;
+      var wallScale = CAM / (CAM + RING * 2 + 1.4);
+      var wallY = L.horizonY + (L.baseY - L.horizonY) * wallScale + STEP_H * 2 * L.flagLen * wallScale;
+      var wallH = L.poleH * 0.1 * wallScale;
+      var g = ctx.createLinearGradient(0, wallY, 0, L.edgeY);
+      g.addColorStop(0, '#141F33');
+      g.addColorStop(1, '#263650');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, wallY, sw, L.edgeY - wallY);
+      ctx.fillStyle = '#3B4250';
+      ctx.fillRect(0, wallY - wallH, sw, wallH);
+      ctx.fillStyle = '#10192A';
+      ctx.fillRect(0, wallY - wallH * 0.12, sw, wallH * 0.12);
+      ctx.fillStyle = '#727784';
+      ctx.fillRect(0, wallY - wallH, sw, wallH * 0.14);
+      ctx.fillStyle = '#C9AE78';
+      ctx.fillRect(0, wallY - wallH - 1.5, sw, 1.5);
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.5;
+      var gap = L.flagLen * 0.8;
+      var r = L.flagLen * 0.24;
+      for (var x = ((L.x % gap) + gap) % gap - gap; x < sw + gap; x += gap) {
+        ctx.drawImage(glowSprite, x - r, wallY - wallH * 0.5 - r * 0.7, r * 2, r * 1.4);
+      }
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
+    function renderScene(sw, sh) {
+      var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      var w = Math.round(sw * dpr);
+      var h = Math.round(sh * dpr);
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      var L = layout;
+      var step = STEP_H * L.flagLen;
+      var i, d, a, p;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, sw, sh);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, sw, opts.home ? sh : L.edgeY);
+      ctx.clip();
+      if (!opts.home) renderTerrace(sw);
+
+      disc(RIM_LOW + 0.12, -2 * step, 'rgba(4, 9, 18, 0.45)');
+      disc(RIM_LOW, -step, '#22334F');
+      drum(RIM_LOW, -2 * step, -step, sideShade(RIM_LOW));
+      disc(RIM_LOW, -step, null, 'rgba(180, 192, 208, 0.35)', 1);
+      disc(RIM + 0.05, -step, 'rgba(4, 9, 18, 0.4)');
+      drum(RIM, -step, 0, sideShade(RIM));
+
+      var top = ctx.createLinearGradient(0, project(Math.PI, RIM, 0).y, 0, project(0, RIM, 0).y);
+      top.addColorStop(0, '#1A2943');
+      top.addColorStop(1, '#3A5072');
+      disc(RIM, 0, top, '#C9AE78', 1.6);
+
+      /* One field per flag; the selected one is lit */
+      ctx.lineWidth = 1;
+      for (i = 0; i < total; i++) {
+        d = offsetFromCurrent(i);
+        a = angleAt(d - 0.5);
+        var lit = Math.max(0, 1 - Math.abs(d));
+        if (lit > 0) {
+          ctx.globalAlpha = lit * lit * (3 - 2 * lit) * 0.5;
+          ctx.beginPath();
+          traceArc(RIM - 0.08, 0, a, angleAt(d + 0.5), true);
+          traceArc(HUB, 0, angleAt(d + 0.5), a, false);
+          ctx.closePath();
+          ctx.fillStyle = '#C9AE78';
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+        ctx.beginPath();
+        p = project(a, HUB, 0);
+        ctx.moveTo(p.x, p.y);
+        p = project(a, RIM - 0.08, 0);
+        ctx.lineTo(p.x, p.y);
+        ctx.strokeStyle = 'rgba(10, 20, 36, 0.55)';
+        ctx.stroke();
+      }
+      disc(RIM - 0.08, 0, null, 'rgba(201, 174, 120, 0.45)', 1);
+
+      /* Foot and lamp of every pole, far ones first */
+      var order = flags.map(function (_, idx) { return project(angleAt(offsetFromCurrent(idx)), RING, 0); });
+      order.sort(function (m, n) { return n.z - m.z; });
+      order.forEach(function (foot) {
+        var rx = L.flagLen * 0.085 * foot.scale;
+        var ry = rx * 0.3;
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.22 + 0.4 * Math.max(0, 1 - foot.z / RING);
+        ctx.drawImage(glowSprite, foot.x - rx * 4, foot.y - rx * 1.3, rx * 8, rx * 2.6);
+        ctx.globalAlpha *= 0.6;
+        ctx.drawImage(beamSprite, foot.x - rx * 1.6, foot.y - L.poleH * foot.scale * 0.5, rx * 3.2, L.poleH * foot.scale * 0.5);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 1;
+        fillEllipse(ctx, foot.x, foot.y + rx * 0.16, rx, ry, '#6E5227');
+        fillEllipse(ctx, foot.x, foot.y, rx, ry, '#C9AE78');
+      });
+
+      /* Middle part: does not turn, carries the lily */
+      disc(HUB, 0, '#13213A', '#C9AE78', 1.4);
+      disc(HUB * 0.5, 0, '#22334F');
+      drum(HUB * 0.5, 0, step, sideShade(HUB * 0.5));
+      disc(HUB * 0.5, step, '#3A5072', '#C9AE78', 1.2);
+      p = project(0, 0, step);
+      var glow = L.flagLen * 0.75 * p.scale;
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.5;
+      ctx.drawImage(glowSprite, p.x - glow, p.y - glow * 1.25, glow * 2, glow * 2);
+      ctx.globalAlpha = 1;
+      ctx.restore();
+
+      if (!opts.home) {
+        /* Front of the terrace and the strip under the flag rail */
+        ctx.fillStyle = '#C9AE78';
+        ctx.fillRect(0, L.edgeY - 1, sw, 2);
+        ctx.fillStyle = '#101E33';
+        ctx.fillRect(0, L.edgeY + 1, sw, sh - L.edgeY);
+      }
+    }
+
+    // ---- Placing the flags and the lily ----
+    function placeFlags() {
+      var L = layout;
+      flags.forEach(function (ref, idx) {
+        var d = offsetFromCurrent(idx);
+        ref.ad = Math.abs(d);
+        var spot = project(angleAt(d), RING, 0);
+        var flagW = L.flagLen * spot.scale;
+        var poleH = L.poleH * spot.scale;
+        ref.onScreen = spot.x + flagW * 1.2 > 0 && spot.x - 40 < viewport.clientWidth;
+        ref.el.style.display = ref.onScreen ? '' : 'none';
+        if (!ref.onScreen) return;
+
+        ref.el.style.height = poleH.toFixed(1) + 'px';
+        ref.el.style.transform = 'translate3d(' + spot.x.toFixed(2) + 'px, ' + (spot.y - poleH).toFixed(2) + 'px, 0)';
+        ref.el.style.zIndex = String(Math.round(1000 - spot.z * 100));
+
+        var spriteH = poleH * POLE_SPRITE_H / POLE_LEN;
+        var spriteW = Math.max(8, spriteH * POLE_SPRITE_W / POLE_SPRITE_H);
+        ref.pole.style.width = spriteW.toFixed(2) + 'px';
+        ref.pole.style.height = spriteH.toFixed(2) + 'px';
+        ref.pole.style.left = (-spriteW * POLE_CX / POLE_SPRITE_W).toFixed(2) + 'px';
+        ref.pole.style.top = (-spriteH * POLE_TOP_Y / POLE_SPRITE_H).toFixed(2) + 'px';
+        var tier = getTierIndexForAd(ref.ad);
+        if (tier !== ref.poleTier) {
+          ref.poleCtx.clearRect(0, 0, POLE_SPRITE_W, POLE_SPRITE_H);
+          ref.poleCtx.drawImage(POLE_MASTER_TIERS[tier], 0, 0);
+          ref.poleTier = tier;
+        }
+
+        ref.wrap.style.left = (6.8 * spriteW / POLE_SPRITE_W).toFixed(1) + 'px';
+        ref.wrap.style.top = ((48 - POLE_TOP_Y) * poleH / POLE_LEN - flagW * 0.04).toFixed(1) + 'px';
+        ref.wrap.style.width = flagW.toFixed(1) + 'px';
+        ref.wrap.style.height = (flagW * 2 / 3).toFixed(1) + 'px';
+        ref.el.classList.toggle('is-center', ref.ad < 0.08);
+      });
+
+      var mid = project(0, 0, STEP_H * L.flagLen);
+      var lilyH = L.flagLen * 0.82 * mid.scale;
+      lilyEl.style.height = lilyH.toFixed(1) + 'px';
+      lilyEl.style.width = (lilyH * 100 / 122).toFixed(1) + 'px';
+      lilyEl.style.transform = 'translate3d(' + (mid.x - lilyH * 50 / 122).toFixed(1) + 'px, ' + (mid.y - lilyH).toFixed(1) + 'px, 0)';
+      lilyEl.style.zIndex = String(Math.round(1000 - RING * 100));
+    }
+
+    function buildFlags() {
+      var gradId = opts.home ? 'lilyGoldHome' : 'lilyGoldChamber';
+      viewport.innerHTML = '<svg class="stand-lily" viewBox="0 0 100 122" aria-hidden="true"><defs>' +
+        '<linearGradient id="' + gradId + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F0DFB4"></stop>' +
+        '<stop offset="0.45" stop-color="#C9AE78"></stop><stop offset="1" stop-color="#806436"></stop></linearGradient></defs>' +
+        '<path d="' + LILY + '" fill="url(#' + gradId + ')"></path></svg>';
+      lilyEl = viewport.firstChild;
+
+      flags = countries.map(function (country, idx) {
         var el = document.createElement('div');
         el.className = 'flagpole-assembly';
-        el.setAttribute('role', 'button');
-        el.setAttribute('tabindex', '-1');
         el.setAttribute('data-country-code', country.code);
-        el.setAttribute('data-country-index', String(idx));
-        el.setAttribute('aria-label', country.code);
-
         el.innerHTML =
-          '<div class="pole-hardware-group"><canvas class="pole-canvas"></canvas></div>' +
+          '<div class="pole-hardware-group"><canvas class="pole-canvas" width="' + POLE_SPRITE_W + '" height="' + POLE_SPRITE_H + '"></canvas></div>' +
           '<div class="flag-fabric-wrap"><canvas class="flag-canvas"></canvas></div>';
-
-        var poleCanvas = el.querySelector('.pole-canvas');
-        poleCanvas.width = POLE_SPRITE_W;
-        poleCanvas.height = POLE_SPRITE_H;
-        var poleCtx = poleCanvas.getContext('2d');
-
-        var refs = {
-          el: el,
-          poleGroup: el.querySelector('.pole-hardware-group'),
-          poleCanvas: poleCanvas,
-          poleCtx: poleCtx,
-          lastPoleTier: -1,
-          flagWrap: el.querySelector('.flag-fabric-wrap'),
-          cachedAd: 0
-        };
-
-
+        var asset = getFlagAsset(country, idx);
+        var pole = el.querySelector('.pole-canvas');
         var flagCanvas = el.querySelector('.flag-canvas');
-        var flagCtx = flagCanvas.getContext('2d');
-        var img = new Image();
-        var seed = idx * 1.43 + ((idx * 37) % 11) * 0.31;
-
-        var flagObj = {
+        var ref = {
+          el: el,
+          pole: pole,
+          poleCtx: pole.getContext('2d'),
+          poleTier: -1,
+          wrap: el.querySelector('.flag-fabric-wrap'),
+          ad: 0,
+          onScreen: true,
+          /* Passed to drawFlag() */
           canvas: flagCanvas,
-          ctx: flagCtx,
-          img: img,
-          texCanvas: null,
-          glTex: null,
-          cloth: createClothInstance(seed, isCompactMesh),
-          lastTier: -1,
-          seed: seed,
+          ctx: flagCanvas.getContext('2d'),
+          cloth: asset.cloth,
+          asset: asset,
           ready: false,
           drawnOnce: false,
+          lastTier: -1,
           dpr: 1
         };
+        sizeFlagCanvas(ref);
 
-        sizeFlagCanvas(flagObj);
-
-        function initFlagTextures() {
-          if (flagObj.ready) return;
-          flagObj.texCanvas = composeFlagTextureCanvas(img);
-          flagObj.glTex = createWebGLFlagTexture(flagObj.texCanvas);
-          flagObj.ready = true;
-          var adInit = refs.cachedAd || 0;
-          drawFlag(flagObj, prefersReducedMotion ? 0 : performance.now() / 1000, adInit, prefersReducedMotion, 0, 0, 4);
-        }
-
-        img.onload = initFlagTextures;
-        img.src = resolveFlagImageSrc(country.code);
-        if (img.complete && img.naturalWidth > 0) {
-          initFlagTextures();
-        }
-
-        // Measured pointer hover ripple across nearby 3D cloth vertices
-        refs.flagWrap.addEventListener('pointermove', function (ev) {
-          if (isDragging || prefersReducedMotion || !flagObj.cloth) return;
-          var rect = refs.flagWrap.getBoundingClientRect();
-          if (rect.width <= 0 || rect.height <= 0) return;
-          var u = Math.max(0.06, Math.min(0.98, (ev.clientX - rect.left) / rect.width));
-          var v = Math.max(0.0, Math.min(1.0, (ev.clientY - rect.top) / rect.height));
-          injectClothPointerRipple(flagObj.cloth, u, v, ev.movementX || 0, ev.movementY || 0);
+        ref.wrap.addEventListener('pointermove', function (ev) {
+          if (drag || prefersReducedMotion) return;
+          var rect = ref.wrap.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          injectClothPointerRipple(ref.cloth,
+            Math.max(0.06, Math.min(0.98, (ev.clientX - rect.left) / rect.width)),
+            Math.max(0, Math.min(1, (ev.clientY - rect.top) / rect.height)),
+            ev.movementX || 0, ev.movementY || 0);
         }, { passive: true });
 
         el.addEventListener('click', function (ev) {
           ev.stopPropagation();
-          if (dragMoved) return;
-          cancelIntroSweep(false);
-          var activeIdx = getNormalizedIndex(Math.round(targetPos));
-          if (idx === activeIdx) {
-            dispatchOpenDossier(idx);
-          } else {
-            rotateToIndex(idx, false);
-          }
+          if (justDragged) return;
+          opts.onPress(country, idx, idx === normalize(Math.round(targetPos)));
         });
-
-        viewportEl.appendChild(el);
-        poleRefs.push(refs);
-        flagRenderers.push(flagObj);
-      })(i);
+        viewport.appendChild(el);
+        return ref;
+      });
     }
-  }
 
-  // ==================== CUSTOM EVENTS & NAVIGATION HELPERS ====================
-  function dispatchCountryChange(idx) {
-    var norm = getNormalizedIndex(idx);
-    var c = countries[norm] || FALLBACK_COUNTRIES[0];
-    window.dispatchEvent(new CustomEvent('sdf:countrychange', {
-      detail: { index: norm, code: c.code, iso2: c.iso2 }
-    }));
-  }
-
-  function dispatchOpenDossier(idx) {
-    var norm = getNormalizedIndex(idx);
-    var c = countries[norm] || FALLBACK_COUNTRIES[0];
-    window.dispatchEvent(new CustomEvent('sdf:open-dossier', {
-      detail: { index: norm, code: c.code, iso2: c.iso2 }
-    }));
-  }
-
-  function dispatchIntroComplete() {
-    var norm = getNormalizedIndex(Math.round(currentPos));
-    var c = countries[norm] || FALLBACK_COUNTRIES[0];
-    window.dispatchEvent(new CustomEvent('sdf:introcomplete', {
-      detail: { index: norm, code: c.code }
-    }));
-  }
-
-  function cancelIntroSweep(emitComplete) {
-    if (!introSweep.active && !introSweep.external) return;
-    introSweep.active = false;
-    introSweep.external = false;
-    if (emitComplete) {
-      dispatchIntroComplete();
+    // ---- Loop: runs only while this stand is on screen ----
+    function reportChange() {
+      var idx = normalize(Math.round(currentPos));
+      if (idx === activeIdx) return;
+      activeIdx = idx;
+      opts.onChange(countries[idx], idx);
     }
-  }
 
-  function resolveCountryIndex(indexOrCode) {
-    if (typeof indexOrCode === 'number' && !isNaN(indexOrCode)) {
-      return getNormalizedIndex(Math.round(indexOrCode));
-    }
-    if (typeof indexOrCode === 'string') {
-      var q = indexOrCode.trim().toUpperCase();
-      var ql = indexOrCode.trim().toLowerCase();
-      for (var i = 0; i < countries.length; i++) {
-        if (countries[i].code === q || countries[i].iso2 === ql) {
-          return i;
-        }
-      }
-      var parsed = parseInt(indexOrCode, 10);
-      if (!isNaN(parsed)) return getNormalizedIndex(parsed);
-    }
-    return 0;
-  }
+    function draw(ts) {
+      var dt = Math.min(0.033, Math.max(0.004, lastFrameMs ? (ts - lastFrameMs) / 1000 : 0.016));
+      lastFrameMs = ts;
+      frameCount++;
 
-  function rotateToIndex(idx, immediate) {
-    var targetIdx = getNormalizedIndex(idx);
-    var baseRound = Math.round(targetPos);
-    var currentNorm = getNormalizedIndex(baseRound);
-    var diff = targetIdx - currentNorm;
-    if (diff > total / 2) diff -= total;
-    if (diff < -total / 2) diff += total;
-
-    targetPos = baseRound + diff;
-    if (immediate || prefersReducedMotion) {
-      currentPos = targetPos;
-      plazaDirty = true;
-      lastLayoutSw = 0;
-      var nowActive = getNormalizedIndex(Math.round(currentPos));
-      if (nowActive !== lastActiveIdx) {
-        lastActiveIdx = nowActive;
-        dispatchCountryChange(nowActive);
-      }
-    }
-  }
-
-  // ==================== MAIN 60+ FPS ANALYTICAL RENDER LOOP ====================
-  function getStageDimensions() {
-    var refEl = viewportEl || plazaCanvas || heroStageEl;
-    var sw = (refEl && refEl.clientWidth) ? refEl.clientWidth : window.innerWidth;
-    var sh = (refEl && refEl.clientHeight) ? refEl.clientHeight : window.innerHeight;
-    return { sw: Math.max(280, sw), sh: Math.max(420, sh) };
-  }
-
-  function renderLoop(nowMs) {
-    frameCount++;
-    var ts = nowMs || performance.now();
-    var dt = Math.min(0.033, Math.max(0.004, lastFrameMs ? (ts - lastFrameMs) / 1000 : 0.016));
-    lastFrameMs = ts;
-    var nowSec = ts / 1000;
-
-    if (introSweep.external) {
-      // Driven synchronously by ui-app.js single 8.000s master rAF clock via setIntroProgress(p)
-    } else if (introSweep.active) {
-      var elapsed = ts - introSweep.startTime;
-      var p = Math.max(0, Math.min(1, elapsed / introSweep.duration));
-      // Silky ceremonial cubic-quintic ease-out landing on BIH (0)
-      var eased = 1 - Math.pow(1 - p, 3.25);
-      currentPos = introSweep.fromPos + (introSweep.toPos - introSweep.fromPos) * eased;
-      targetPos = currentPos;
-
-      if (p >= 1) {
-        introSweep.active = false;
-        currentPos = introSweep.toPos;
-        targetPos = introSweep.toPos;
-        dispatchIntroComplete();
-      }
-    } else {
       var diff = targetPos - currentPos;
-      if (Math.abs(diff) > 0.0004) {
-        currentPos += diff * (isDragging ? 0.28 : 0.105);
-      } else if (!isDragging && currentPos !== targetPos) {
-        currentPos = targetPos;
-      }
-    }
+      if (Math.abs(diff) > 0.0004) currentPos += prefersReducedMotion && !drag ? diff : diff * (drag ? 0.28 : 0.105);
+      else currentPos = targetPos;
 
-    var dims = getStageDimensions();
-    var sw = dims.sw;
-    var sh = dims.sh;
-    updateDossierShift(sw);
-    var camAngle = getCamAngle();
-    var camAngVel = isNaN(prevCamAngleForPhysics) ? 0 : (camAngle - prevCamAngleForPhysics) / dt;
-    prevCamAngleForPhysics = camAngle;
-    var activeIdx = getNormalizedIndex(Math.round(currentPos));
-    var canRenderActive = chamberOpen && !document.hidden;
-    var needsAnyInitialFlagPaint = false;
-    if (!canRenderActive && !document.hidden) {
-      for (var pIdx = 0; pIdx < total; pIdx++) {
-        if (flagRenderers[pIdx] && flagRenderers[pIdx].ready && !flagRenderers[pIdx].drawnOnce) {
-          needsAnyInitialFlagPaint = true;
-          break;
+      var sw = Math.max(280, viewport.clientWidth);
+      var sh = Math.max(opts.home ? 240 : 420, viewport.clientHeight);
+      if (!opts.home) updatePanelShift();
+      var turnSpeed = isNaN(lastPos) ? 0 : (currentPos - lastPos) * TWO_PI / total / dt;
+      if (dirty || currentPos !== lastPos) {
+        layout = computeLayout(sw, sh);
+        if (!opts.home) placePhoto(sw);
+        renderScene(sw, sh);
+        placeFlags();
+        dirty = false;
+      }
+      lastPos = currentPos;
+
+      /* Cloth: every frame in front, every 2nd at the sides, every 4th at the back */
+      flags.forEach(function (ref, idx) {
+        if (!ref.ready) {
+          if (!ref.asset.ready) return;
+          ref.texCanvas = ref.asset.texCanvas;
+          ref.glTex = ref.asset.glTex;
+          ref.ready = true;
         }
-      }
-    }
-    var shouldDrawCanvases = canRenderActive || !initialPrepaintDone || needsAnyInitialFlagPaint;
-
-    var layoutChanged =
-      !initialPrepaintDone ||
-      plazaDirty ||
-      isNaN(lastLayoutCamAngle) ||
-      Math.abs(camAngle - lastLayoutCamAngle) > 0.00005 ||
-      sw !== lastLayoutSw ||
-      sh !== lastLayoutSh;
-
-    if (layoutChanged && (canRenderActive || !initialPrepaintDone)) {
-      lastLayoutCamAngle = camAngle;
-      lastLayoutSw = sw;
-      lastLayoutSh = sh;
-
-      renderPlazaScene(camAngle, sw, sh);
-
-      var angleStep = TWO_PI / total;
-
-      for (var idx = 0; idx < total; idx++) {
-        var ref = poleRefs[idx];
-        if (!ref) continue;
-        var el = ref.el;
-
-        var d = idx - currentPos;
-        d = ((d % total) + total + total / 2) % total - total / 2;
-        var ad = Math.abs(d);
-        ref.cachedAd = ad;
-
-        var theta = idx * angleStep;
-        var wx = R * Math.sin(theta);
-        var wz = R * Math.cos(theta);
-
-        var pBase = project(wx, 0, wz, sw, sh, camAngle);
-        var pTop = project(wx, H_pole, wz, sw, sh, camAngle);
-
-        var polePxH = Math.max(40, pBase.sy - pTop.sy);
-
-        el.style.height = polePxH.toFixed(1) + 'px';
-        el.style.transform = 'translate3d(' + pBase.sx.toFixed(2) + 'px, ' + pTop.sy.toFixed(2) + 'px, 0)';
-        el.style.zIndex = String(Math.round(5000 - pBase.zc * 100));
-
-        var spriteCssH = polePxH * (POLE_SPRITE_H / POLE_LEN);
-        var spriteCssW = Math.max(12, spriteCssH * (POLE_SPRITE_W / POLE_SPRITE_H));
-        var spriteLeft = -spriteCssW * (POLE_CX / POLE_SPRITE_W);
-        var spriteTop = -spriteCssH * (POLE_TOP_Y / POLE_SPRITE_H);
-
-        ref.poleCanvas.style.width = spriteCssW.toFixed(2) + 'px';
-        ref.poleCanvas.style.height = spriteCssH.toFixed(2) + 'px';
-        ref.poleCanvas.style.left = spriteLeft.toFixed(2) + 'px';
-        ref.poleCanvas.style.top = spriteTop.toFixed(2) + 'px';
-
-        var poleTier = getTierIndexForAd(ad);
-        if (poleTier !== ref.lastPoleTier) {
-          ref.poleCtx.clearRect(0, 0, POLE_SPRITE_W, POLE_SPRITE_H);
-          ref.poleCtx.drawImage(POLE_MASTER_TIERS[poleTier], 0, 0);
-          ref.lastPoleTier = poleTier;
+        if (!ref.onScreen) return;
+        var fresh = !ref.drawnOnce || getTierIndexForAd(ref.ad) !== ref.lastTier;
+        if (prefersReducedMotion) {
+          if (fresh) drawFlag(ref, 0, ref.ad, true, 0, 0, 3);
+          return;
         }
-
-        var sSprite = polePxH / POLE_LEN;
-        var relAngle = theta - camAngle;
-        var foreshorten = 0.74 + 0.26 * Math.abs(Math.cos(relAngle * 0.55));
-        var flagCssW = W_flag * pTop.scale * foreshorten;
-        var flagCssH = H_flag * pTop.scale;
-        var flagLeft = 6.8 * (spriteCssW / POLE_SPRITE_W);
-        var flagTop = (48 - POLE_TOP_Y) * sSprite - flagCssH * 0.06;
-
-        ref.flagWrap.style.left = flagLeft.toFixed(1) + 'px';
-        ref.flagWrap.style.top = flagTop.toFixed(1) + 'px';
-        ref.flagWrap.style.width = flagCssW.toFixed(1) + 'px';
-        ref.flagWrap.style.height = flagCssH.toFixed(1) + 'px';
-
-        if (ad < 0.08) {
-          el.classList.add('is-center');
-        } else {
-          el.classList.remove('is-center');
+        var stride = ref.ad < 1.65 ? 1 : ref.ad < 3.1 ? 2 : 4;
+        if (fresh || (frameCount + idx) % stride === 0) {
+          drawFlag(ref, ts / 1000, ref.ad, false, Math.min(0.032, dt * stride), turnSpeed, sw >= 768 && stride === 1 ? 4 : 3);
         }
-
-      }
+      });
+      reportChange();
     }
 
-    // Distance-tiered 3D Verlet cloth simulation & WebGL1 rendering (60fps front, 30fps flank, 15fps back)
-    if (shouldDrawCanvases) {
-      var isCompact = sw < 768;
-      for (var fIdx = 0; fIdx < total; fIdx++) {
-        var flagObj = flagRenderers[fIdx];
-        if (!flagObj || !flagObj.ready) continue;
-        var adNow = poleRefs[fIdx] ? poleRefs[fIdx].cachedAd : 0;
-        var neededTier = getTierIndexForAd(adNow);
-        var tierChanged = neededTier !== flagObj.lastTier;
-
-        if (prefersReducedMotion || !canRenderActive) {
-          if (!flagObj.drawnOnce || tierChanged) {
-            drawFlag(flagObj, 0, adNow, true, 0, 0, 3);
-          }
-        } else {
-          var adNorm = adNow * (12 / total);
-          var stepStride = adNorm < 1.65 ? 1 : (adNorm < 3.1 ? 2 : 4);
-          if (!flagObj.drawnOnce || tierChanged || (frameCount + fIdx) % stepStride === 0) {
-            var effDt = Math.min(0.032, dt * stepStride);
-            var iters = (!isCompact && adNorm < 1.65) ? 4 : 3;
-            drawFlag(flagObj, nowSec, adNow, false, effDt, camAngVel, iters);
-          }
-        }
-      }
-      if (!initialPrepaintDone && sw > 0 && sh > 0) {
-        initialPrepaintDone = true;
-      }
+    function loop(ts) {
+      rafId = 0;
+      if (!running) return;
+      draw(ts || performance.now());
+      rafId = requestAnimationFrame(loop);
     }
 
-    if (activeIdx !== lastActiveIdx) {
-      lastActiveIdx = activeIdx;
-      dispatchCountryChange(activeIdx);
+    function setRunning(on) {
+      if (running === on) return;
+      running = on;
+      lastFrameMs = 0;
+      dirty = true;
+      if (on && !rafId) rafId = requestAnimationFrame(loop);
     }
 
-    rafId = window.requestAnimationFrame(renderLoop);
-  }
-
-  // ==================== INTERACTION & EVENT LISTENERS ====================
-  function isOverlayOrFormBlocking() {
-    var active = document.activeElement;
-    if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT' || active.isContentEditable)) {
-      return true;
-    }
-    var openSelectors = [
-      '.fihrist-overlay.is-open',
-      '[data-overlay-open="true"]'
-    ];
-    for (var i = 0; i < openSelectors.length; i++) {
-      if (document.querySelector(openSelectors[i])) return true;
-    }
-    return false;
-  }
-
-  function bindInteractions() {
-    var dragSurface = viewportEl || heroStageEl;
-    if (!dragSurface) return;
-
-    // 1. Pointer / Touch Horizontal Orbit Drag inside Flag Chamber
-    dragSurface.addEventListener('pointerdown', function (e) {
-      if (!chamberOpen) return;
-      if (e.button !== undefined && e.button !== 0) return;
-      if (e.target && e.target.closest && e.target.closest('button, a, input, textarea, select, .chamber-topbar, .chamber-dossier-panel, .chamber-bottom-bar')) {
-        return;
-      }
-      cancelIntroSweep(true);
-      isDragging = true;
-      dragMoved = false;
-      dragLockedHorizontal = false;
-      activePointerId = e.pointerId;
-      dragStartX = e.clientX;
-      dragStartY = e.clientY;
-      dragStartPos = currentPos;
+    // ---- Turning by hand ----
+    viewport.addEventListener('pointerdown', function (e) {
+      if (!running || e.button > 0) return;
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, pos: currentPos, moved: false, lastX: e.clientX, lastT: e.timeStamp, speed: 0 };
+      justDragged = false;
       targetPos = currentPos;
     });
 
     window.addEventListener('pointermove', function (e) {
-      if (!isDragging) return;
-      if (activePointerId !== null && e.pointerId !== undefined && e.pointerId !== activePointerId) return;
-
-      var dx = e.clientX - dragStartX;
-      var dy = e.clientY - dragStartY;
-
-      if (!dragLockedHorizontal) {
-        if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx) * 1.2) {
-          // User is scrolling vertically on touch screen — release horizontal drag cleanly
-          isDragging = false;
-          activePointerId = null;
-          targetPos = Math.round(currentPos);
-          return;
-        }
-        if (Math.abs(dx) > 6) {
-          dragLockedHorizontal = true;
-          dragMoved = true;
-        }
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x;
+      if (!drag.moved) {
+        if (Math.abs(dx) <= 6) return;
+        drag.moved = true;
       }
-
-      if (dragLockedHorizontal || Math.abs(dx) > 4) {
-        var sensitivity = window.innerWidth < 640 ? 120 : 175;
-        targetPos = dragStartPos - dx / sensitivity;
-      }
+      var place = layout.flagLen * 0.95;
+      var dt = Math.max(1, e.timeStamp - drag.lastT);
+      drag.speed = drag.speed * 0.6 - (e.clientX - drag.lastX) / place / dt * 0.4;
+      drag.lastX = e.clientX;
+      drag.lastT = e.timeStamp;
+      targetPos = drag.pos - dx / place;
     });
 
-    function endPointerDrag(e) {
-      if (!isDragging) return;
-      if (activePointerId !== null && e && e.pointerId !== undefined && e.pointerId !== activePointerId) return;
-      isDragging = false;
-      activePointerId = null;
-      targetPos = Math.round(targetPos);
-      setTimeout(function () {
-        dragMoved = false;
-      }, 45);
+    function endDrag(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      /* Let go while moving: the stand runs on a little */
+      var fling = e.type === 'pointerup' && e.timeStamp - drag.lastT < 80 ? drag.speed * 260 : 0;
+      targetPos = Math.round(targetPos + Math.max(-4, Math.min(4, fling)));
+      justDragged = drag.moved;
+      drag = null;
+      setTimeout(function () { justDragged = false; }, 45);
     }
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
 
-    window.addEventListener('pointerup', endPointerDrag);
-    window.addEventListener('pointercancel', endPointerDrag);
-
-    // 2. Horizontal Wheel / Trackpad Pan inside Flag Chamber
-    var wheelLock = false;
-    var wheelTarget = dragSurface;
-    wheelTarget.addEventListener('wheel', function (e) {
-      if (!chamberOpen) return;
-      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 8) {
-        e.preventDefault();
-        if (wheelLock) return;
-        cancelIntroSweep(true);
-        targetPos = Math.round(targetPos) + (e.deltaX > 0 ? 1 : -1);
-        wheelLock = true;
-        setTimeout(function () {
-          wheelLock = false;
-        }, 165);
-      }
-    }, { passive: false });
-
-    // 3. Keyboard ArrowLeft / ArrowRight whenever Delegation Flag Chamber is open
-    document.addEventListener('keydown', function (e) {
-      if (!chamberOpen || isOverlayOrFormBlocking()) return;
-      if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        cancelIntroSweep(true);
-        targetPos = Math.round(targetPos) - 1;
-      } else if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        cancelIntroSweep(true);
-        targetPos = Math.round(targetPos) + 1;
-      }
-    });
-
-    // 4. IntersectionObserver fallback (chamber lifecycle governs active GPU rendering)
-    if ('IntersectionObserver' in window && heroStageEl) {
-      var heroObserver = new IntersectionObserver(function (entries) {
-        for (var i = 0; i < entries.length; i++) {
-          heroVisible = entries[i].intersectionRatio >= 0.45;
-          heroIntersecting = entries[i].isIntersecting;
-        }
-      }, { threshold: [0, 0.45, 1] });
-      heroObserver.observe(heroStageEl);
-    }
-
-    // 5. Debounced Resize Handler
     var resizeTimer = 0;
     window.addEventListener('resize', function () {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(function () {
-        plazaDirty = true;
-        lastLayoutSw = 0;
-        var tSec = prefersReducedMotion ? 0 : performance.now() / 1000;
-        for (var i = 0; i < flagRenderers.length; i++) {
-          sizeFlagCanvas(flagRenderers[i]);
-          if (flagRenderers[i].ready) {
-            drawFlag(flagRenderers[i], tSec, poleRefs[i] ? poleRefs[i].cachedAd : 0, prefersReducedMotion, 0, 0, 3);
-          }
-        }
+        flags.forEach(function (ref) {
+          sizeFlagCanvas(ref);
+          ref.drawnOnce = false;
+        });
+        dirty = true;
       }, 120);
     });
 
-    // 6. Reduced Motion Preference Live Listener
-    if (reducedMotionQuery && typeof reducedMotionQuery.addEventListener === 'function') {
-      reducedMotionQuery.addEventListener('change', function (ev) {
-        prefersReducedMotion = !!ev.matches;
-        for (var i = 0; i < flagRenderers.length; i++) {
-          if (flagRenderers[i].ready) {
-            drawFlag(flagRenderers[i], 0, poleRefs[i] ? poleRefs[i].cachedAd : 0, prefersReducedMotion, 0, 0, 3);
-          }
+    buildFlags();
+    if (!opts.home) updatePanelShift();
+
+    return {
+      countries: countries,
+      setRunning: setRunning,
+      isRunning: function () { return running; },
+      isDragging: function () { return !!drag; },
+      /* A picture arrived while the stand is still: paint one frame */
+      wake: function () { if (!running && !rafId) rafId = requestAnimationFrame(function (ts) { rafId = 0; draw(ts); if (running) loop(ts); }); },
+      turnBy: function (places) { targetPos = Math.round(targetPos) + places; },
+      roll: function (amount) { targetPos += amount; },
+      settle: function () { targetPos = Math.round(targetPos); },
+      setPos: function (pos) { currentPos = targetPos = pos; },
+      turnTo: function (idx, immediate) {
+        var diff = normalize(idx - Math.round(targetPos) + Math.floor(total / 2)) - Math.floor(total / 2);
+        targetPos = Math.round(targetPos) + diff;
+        if (immediate || prefersReducedMotion) {
+          currentPos = targetPos;
+          reportChange();
         }
-      });
-    }
+      },
+      glideIn: function () {
+        targetPos = Math.round(targetPos);
+        if (!prefersReducedMotion) currentPos = targetPos + 1.35;
+      },
+      getIndex: function () { return normalize(Math.round(targetPos)); }
+    };
   }
 
-  // ==================== PUBLIC API (window.SDF3DCamera) ====================
+  // ==================== THE TWO STANDS ====================
+  var chamber = null;
+  var home = null;
+  var homeVisible = false;
+  var chamberOpen = false;
+
+  function emit(name, country, index) {
+    window.dispatchEvent(new CustomEvent(name, { detail: { index: index, code: country.code, iso2: country.iso2 } }));
+  }
+
+  function resolveIndex(code) {
+    var list = chamber.countries;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].code === code) return i;
+    }
+    return 0;
+  }
+
+  function updateRunning() {
+    chamber.setRunning(chamberOpen);
+    if (home) home.setRunning(homeVisible && !chamberOpen);
+  }
+
+  function initHome(el) {
+    home = createStage({
+      canvas: el.querySelector('canvas'),
+      viewport: el.querySelector('.flag-ring-viewport'),
+      home: true,
+      onChange: function (country, index) { emit('sdf:homecountry', country, index); },
+      onPress: function (country, index) { emit('sdf:open-dossier', country, index); }
+    });
+    new IntersectionObserver(function (entries) {
+      homeVisible = entries[entries.length - 1].isIntersecting;
+      updateRunning();
+    }, { rootMargin: '80px 0px' }).observe(el);
+
+    /* The page scroll turns the stand; it stops with a flag in front */
+    var lastY = window.scrollY;
+    var settleTimer = 0;
+    window.addEventListener('scroll', function () {
+      var dy = window.scrollY - lastY;
+      lastY = window.scrollY;
+      if (!home.isRunning() || home.isDragging() || prefersReducedMotion) return;
+      home.roll(Math.max(-3, Math.min(3, dy / (window.innerHeight * 0.26))));
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(function () { if (!home.isDragging()) home.settle(); }, 160);
+    }, { passive: true });
+  }
+
   function init() {
-    if (initialized) return api;
-
-    plazaCanvas = document.getElementById('plazaCanvas');
-    viewportEl = document.getElementById('flagRingViewport');
-    heroStageEl = document.getElementById('delegationChamber') || document.getElementById('heroStage') || (viewportEl ? viewportEl.parentElement : null);
-
-    if (!plazaCanvas || !viewportEl) {
-      return api;
-    }
-
-    plazaCtx = plazaCanvas.getContext('2d');
+    var viewport = document.getElementById('flagRingViewport');
+    if (chamber || !viewport) return;
     ensureStageStyles();
-    buildFlagpoles();
-    bindInteractions();
-
-    initialized = true;
-    plazaDirty = true;
-    lastLayoutSw = 0;
-    lastActiveIdx = -1;
-
-    if (rafId) window.cancelAnimationFrame(rafId);
-    rafId = window.requestAnimationFrame(renderLoop);
-    return api;
-  }
-
-  function focusCountry(indexOrCode, opts) {
-    if (!initialized) init();
-    cancelIntroSweep(false);
-    var idx = resolveCountryIndex(indexOrCode);
-    var immediate = !!(opts && opts.immediate);
-    rotateToIndex(idx, immediate);
-    return idx;
-  }
-
-  function next() {
-    if (!initialized) init();
-    cancelIntroSweep(true);
-    targetPos = Math.round(targetPos) + 1;
-    return getNormalizedIndex(Math.round(targetPos));
-  }
-
-  function prev() {
-    if (!initialized) init();
-    cancelIntroSweep(true);
-    targetPos = Math.round(targetPos) - 1;
-    return getNormalizedIndex(Math.round(targetPos));
-  }
-
-  function getActiveIndex() {
-    return getNormalizedIndex(Math.round(introSweep.active ? currentPos : targetPos));
-  }
-
-  function getActiveCode() {
-    var idx = getActiveIndex();
-    return (countries[idx] && countries[idx].code) ? countries[idx].code : 'BIH';
-  }
-
-  function playIntroSweep(durationMs) {
-    if (!initialized) init();
-    var dur = (typeof durationMs === 'number' && durationMs > 0) ? durationMs : 5000;
-
-    if (prefersReducedMotion) {
-      introSweep.active = false;
-      currentPos = 0;
-      targetPos = 0;
-      plazaDirty = true;
-      lastLayoutSw = 0;
-      if (lastActiveIdx !== 0) {
-        lastActiveIdx = 0;
-        dispatchCountryChange(0);
+    chamber = createStage({
+      canvas: document.getElementById('plazaCanvas'),
+      viewport: viewport,
+      home: false,
+      onChange: function (country, index) { emit('sdf:countrychange', country, index); },
+      onPress: function (country, index, isSelected) {
+        if (isSelected) emit('sdf:open-dossier', country, index);
+        else chamber.turnTo(index);
       }
-      setTimeout(dispatchIntroComplete, 30);
-      return;
-    }
+    });
+    var homeEl = document.getElementById('homeStand');
+    if (homeEl) initHome(homeEl);
 
-    // Sweep ~125 degrees across the ceremonial arc and land gracefully on BIH (index 0)
-    var destRound = Math.round(targetPos / total) * total;
-    var sweepSpan = Math.min(6.5, total * 0.35);
-    introSweep.fromPos = destRound + sweepSpan;
-    introSweep.toPos = destRound;
-    introSweep.duration = dur;
-    introSweep.startTime = performance.now();
-    introSweep.active = true;
-    currentPos = introSweep.fromPos;
-    targetPos = introSweep.fromPos;
-    plazaDirty = true;
-    lastLayoutSw = 0;
+    var wheelLock = false;
+    viewport.addEventListener('wheel', function (e) {
+      var delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (!chamberOpen || Math.abs(delta) <= 8) return;
+      e.preventDefault();
+      if (wheelLock) return;
+      chamber.turnBy(delta > 0 ? 1 : -1);
+      wheelLock = true;
+      setTimeout(function () { wheelLock = false; }, 165);
+    }, { passive: false });
+
+    document.addEventListener('keydown', function (e) {
+      if (!chamberOpen || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || isOverlayOrFormBlocking()) return;
+      e.preventDefault();
+      chamber.turnBy(e.key === 'ArrowLeft' ? -1 : 1);
+    });
+
+    if (reducedMotionQuery.addEventListener) {
+      reducedMotionQuery.addEventListener('change', function (ev) { prefersReducedMotion = ev.matches; });
+    }
   }
 
-  function setIntroProgress(p) {
-    if (!initialized) init();
-    var clamped = Math.max(0, Math.min(1, Number(p) || 0));
-    var destRound = Math.round(targetPos / total) * total;
-
-    if (clamped < 1) {
-      introSweep.active = false;
-      introSweep.external = true;
-      var sweepSpan = Math.min(6.5, total * 0.35);
-      var fromP = destRound + sweepSpan;
-      var eased = 1 - Math.pow(1 - clamped, 3.20);
-      currentPos = fromP + (destRound - fromP) * eased;
-      targetPos = currentPos;
-    } else {
-      introSweep.active = false;
-      introSweep.external = false;
-      currentPos = destRound;
-      targetPos = destRound;
+  // ==================== PUBLIC API ====================
+  window.SDF3DCamera = {
+    setChamberActive: function (isOpen, withGlide) {
+      if (!chamber) return;
+      chamberOpen = !!isOpen;
+      if (chamberOpen && withGlide) chamber.glideIn();
+      /* Back on the page, the small stand shows the country that was open */
+      if (!chamberOpen && home) home.turnTo(chamber.getIndex(), true);
+      updateRunning();
+    },
+    focusCountry: function (code, opts) {
+      if (chamber) chamber.turnTo(resolveIndex(code), !!(opts && opts.immediate));
+    },
+    next: function () { chamber.turnBy(1); },
+    prev: function () { chamber.turnBy(-1); },
+    turnHome: function (places) { if (home) home.turnBy(places); },
+    getHomeCode: function () { return home ? home.countries[home.getIndex()].code : ''; },
+    getActiveCode: function () { return chamber ? chamber.countries[chamber.getIndex()].code : 'BIH'; },
+    /* Protocol intro (off by default): 0..1 turns the stand to its first flag */
+    setIntroProgress: function (p) {
+      if (chamber) chamber.setPos(6.5 * Math.pow(1 - Math.max(0, Math.min(1, Number(p) || 0)), 3.2));
     }
-    plazaDirty = true;
-    lastLayoutSw = 0;
-  }
-
-  function setChamberActive(isOpen, withGlide) {
-    if (!initialized) init();
-    chamberOpen = !!isOpen;
-    if (chamberOpen) {
-      plazaDirty = true;
-      lastLayoutSw = 0;
-      if (withGlide && !prefersReducedMotion) {
-        var dest = Math.round(targetPos);
-        currentPos = dest + 1.35;
-        targetPos = dest;
-      }
-    }
-    return chamberOpen;
-  }
-
-  var api = {
-    init: init,
-    setChamberActive: setChamberActive,
-    focusCountry: focusCountry,
-    next: next,
-    prev: prev,
-    getActiveIndex: getActiveIndex,
-    getActiveCode: getActiveCode,
-    playIntroSweep: playIntroSweep,
-    setIntroProgress: setIntroProgress,
-    // Analytical 3D camera inspection properties
-    R: R,
-    R_plaza: R_plaza,
-    H_pole: H_pole,
-    W_flag: W_flag,
-    H_flag: H_flag,
-    getCamAngle: getCamAngle,
-    getCamParams: getCamParams,
-    project: project
   };
 
-  window.SDF3DCamera = api;
-
-  function autoBoot() {
-    if (document.getElementById('plazaCanvas') && document.getElementById('flagRingViewport')) {
-      init();
-    }
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', autoBoot);
-  } else {
-    autoBoot();
-  }
+  /* The script stands at the end of <body> */
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 })();

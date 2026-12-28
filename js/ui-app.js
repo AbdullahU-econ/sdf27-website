@@ -3,7 +3,7 @@
    Global Namespace : window.SDFApp (classic JS, 100% file:/// safe)
    Integrates       : window.SDF_COUNTRIES, window.SDF_FLAGS_SVG,
                       window.SDF_I18N, window.SDF_DELEGATIONS, window.SDF3DCamera
-   Custom Events    : sdf:countrychange, sdf:open-dossier, sdf:introcomplete
+   Custom Events    : sdf:countrychange, sdf:open-dossier
    ========================================================================== */
 (function (global) {
   'use strict';
@@ -202,11 +202,10 @@
     safeSetStorage(STORAGE_LANG_KEY, lang);
 
     applyStaticTranslations();
-    renderPodiumConsole();
+    renderChamberRail();
     renderFihristDelegations();
     renderProgram();
-    renderRibbons();
-    renderCountryCards();
+    renderHomeCountry();
     openSeat();
     renderTeams();
     renderDelegationDrawerContent();
@@ -216,19 +215,47 @@
   }
 
   /* ------------------------------------------------------------------------
-     CHAMBER ORBIT BAR
+     CHAMBER FLAG RAIL
      ------------------------------------------------------------------------ */
-  function renderPodiumConsole() {
-    var del = getDelegation(state.activeCode);
-    var crestEl = document.getElementById('podiumFlagCrest');
-    var isoEl = document.getElementById('podiumIsoBadge');
-    var roleEl = document.getElementById('podiumRoleTag');
-    var nameEl = document.getElementById('podiumCountryName');
+  function renderChamberRail() {
+    var rail = document.getElementById('chamberRail');
+    if (!rail) return;
+    var list = getCountries();
+    rail.innerHTML = '';
+    for (var i = 0; i < list.length; i++) {
+      var name = getDelegation(list[i].code).name || list[i].code;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chamber-rail-btn';
+      btn.setAttribute('data-code', list[i].code);
+      btn.setAttribute('aria-label', name);
+      btn.title = name;
+      var flag = document.createElement('span');
+      flag.className = 'chamber-rail-flag';
+      flag.setAttribute('aria-hidden', 'true');
+      renderFlagInto(flag, list[i].code, name);
+      btn.appendChild(flag);
+      rail.appendChild(btn);
+    }
+    syncChamberRail();
+  }
 
-    renderFlagInto(crestEl, state.activeCode, del.name);
-    if (isoEl) isoEl.textContent = state.activeCode;
-    if (roleEl) roleEl.textContent = del.roleTag || '';
-    if (nameEl) nameEl.textContent = del.name || state.activeCode;
+  function syncChamberRail() {
+    var rail = document.getElementById('chamberRail');
+    if (!rail) return;
+    for (var i = 0; i < rail.children.length; i++) {
+      var btn = rail.children[i];
+      var on = btn.getAttribute('data-code') === state.activeCode;
+      if (on) {
+        btn.setAttribute('aria-current', 'true');
+        rail.scrollTo({
+          left: btn.offsetLeft - (rail.clientWidth - btn.offsetWidth) / 2,
+          behavior: prefersReducedMotion() ? 'auto' : 'smooth'
+        });
+      } else {
+        btn.removeAttribute('aria-current');
+      }
+    }
   }
 
   function triggerSoftFade(el) {
@@ -254,7 +281,7 @@
         }
       }
     }
-    renderPodiumConsole();
+    syncChamberRail();
     renderDelegationDrawerContent();
     if (changed && state.drawerOpen) {
       var dossierBody = document.querySelector('.chamber-dossier-body');
@@ -262,7 +289,6 @@
         dossierBody.scrollTop = 0;
         triggerSoftFade(dossierBody);
       }
-      triggerSoftFade(document.querySelector('.chamber-orbit-bar .podium-identity'));
     }
   }
 
@@ -405,7 +431,7 @@
     var backdrop = document.getElementById('chamberBackdrop');
     var pullTab = document.getElementById('chamberPullTab');
     state.drawerOpen = true;
-    renderPodiumConsole();
+    syncChamberRail();
     renderDelegationDrawerContent();
 
     if (chamber) {
@@ -501,7 +527,7 @@
         chamber.classList.add('is-dragging');
         if (backdrop) backdrop.classList.add('is-dragging');
         pullTab.classList.add('is-dragging');
-        renderPodiumConsole();
+        syncChamberRail();
         renderDelegationDrawerContent();
         if (global.SDF3DCamera && typeof global.SDF3DCamera.setChamberActive === 'function') {
           global.SDF3DCamera.setChamberActive(true, false);
@@ -561,13 +587,24 @@
     var rx = width / 2;
     var ry = Math.min(rx, 58);
     var d = 'M2 130V52Q160 8 318 52V130';
+    var joints = '';
     /* Back along the feet, right to left, cutting out each arch */
     for (var i = arches - 1; i >= 0; i--) {
       var x = 24 + i * (width + 14);
       d += 'H' + (x + width) + 'V' + (58 + ry) + 'A' + rx + ' ' + ry + ' 0 0 0 ' + x + ' ' + (58 + ry) + 'V130';
+      /* The ring of cut stones around the arch */
+      var ring = arches > 1 ? 6 : 11;
+      var count = arches > 1 ? 11 : 19;
+      joints += 'M' + (x - ring) + ' ' + (58 + ry) + 'a' + (rx + ring) + ' ' + (ry + ring) + ' 0 0 1 ' + (width + 2 * ring) + ' 0';
+      for (var j = 0; j <= count; j++) {
+        var a = Math.PI * j / count;
+        joints += 'M' + (x + rx - Math.cos(a) * rx).toFixed(1) + ' ' + (58 + ry - Math.sin(a) * ry).toFixed(1) +
+          'l' + (-Math.cos(a) * ring).toFixed(1) + ' ' + (-Math.sin(a) * ring).toFixed(1);
+      }
     }
     return '<svg class="bridge" viewBox="0 0 320 132" aria-hidden="true"><path d="' + d + 'Z"></path>' +
-      '<path class="bridge-rail" d="M2 64Q160 20 318 64"></path></svg>';
+      '<path class="bridge-joints" d="' + joints + '"></path>' +
+      '<path class="bridge-rail" d="M2 61Q160 17 318 61"></path></svg>';
   }
 
   function renderProgram() {
@@ -607,31 +644,13 @@
     }
   }
 
-  /* Each ribbon holds two equal halves, so js/ribbons.js can loop one without a gap */
-  function renderRibbons() {
-    var tracks = document.querySelectorAll('.ribbon-track');
-    for (var i = 0; i < tracks.length; i++) {
-      var key = tracks[i].getAttribute('data-ribbon');
-      var words = key === 'teams'
-        ? global.SDF_TEAMS.map(function (team) { return team.name[state.lang] || team.name.en; })
-        : t(key, []);
-      /* Four rounds of words keep one half wider than any common screen */
-      tracks[i].innerHTML = new Array(9).join(words.map(function (word) {
-        return '<span>' + escapeHtml(word) + '</span>';
-      }).join(''));
-    }
-  }
-
-  /* Name cards on the home page; #delegations=XXX opens that country's file */
-  function renderCountryCards() {
-    var row = document.querySelector('.cards-row');
-    if (!row) return;
-    var flags = global.SDF_FLAGS_SVG || {};
-    row.innerHTML = getCountries().map(function (c) {
-      return '<li><a class="card-stand" href="#delegations=' + escapeHtml(c.code) + '">' +
-        '<img src="' + escapeHtml(flags[c.code] || '') + '" alt="" width="72" height="48" />' +
-        escapeHtml(getDelegation(c.code).name) + '</a></li>';
-    }).join('');
+  /* Name under the flag stand on the home page; #delegations=XXX opens that country's file */
+  function renderHomeCountry() {
+    var link = document.getElementById('homeCountry');
+    if (!link || !global.SDF3DCamera) return;
+    var code = global.SDF3DCamera.getHomeCode() || 'BIH';
+    link.href = '#delegations=' + code;
+    link.innerHTML = '<strong>' + escapeHtml(getDelegation(code).name) + '</strong> <span aria-hidden="true">→</span>';
   }
 
   /* Round table: one seat is open at a time; without an argument the open one is redrawn */
@@ -1092,6 +1111,16 @@
       });
     }
 
+    var chamberRail = document.getElementById('chamberRail');
+    if (chamberRail) {
+      chamberRail.addEventListener('click', function (e) {
+        var btn = e.target.closest('.chamber-rail-btn');
+        if (btn && global.SDF3DCamera) global.SDF3DCamera.focusCountry(btn.getAttribute('data-code'));
+      });
+      /* The rail gets wider or narrower with the window and the panel */
+      if (global.ResizeObserver) new global.ResizeObserver(syncChamberRail).observe(chamberRail);
+    }
+
     /* Hero Explore Delegations CTA & Tactile Left-Edge Pull-Tab */
     var heroOpenChamberBtn = document.getElementById('heroOpenChamberBtn');
     if (heroOpenChamberBtn) {
@@ -1169,18 +1198,19 @@
       }
     });
 
+    global.addEventListener('sdf:homecountry', renderHomeCountry);
+    document.querySelectorAll('[data-stand-step]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        global.SDF3DCamera.turnHome(Number(btn.getAttribute('data-stand-step')));
+      });
+    });
+
     global.addEventListener('sdf:open-dossier', function (e) {
       var detail = (e && e.detail) || {};
       var code = detail.code || state.activeCode || 'BIH';
       setActiveCountryByCode(code, detail.index);
       setDossierCollapsed(false);
-      if (!state.drawerOpen) openDelegationDrawer(code);
-    });
-
-    global.addEventListener('sdf:introcomplete', function () {
-      if (state.introRunning) {
-        finishProtocolIntro();
-      }
+      if (!state.drawerOpen) openDelegationChamber(code, false);
     });
   }
 

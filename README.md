@@ -19,13 +19,12 @@
 
 | Dosya | Açıklama |
 | --- | --- |
-| `index.html` | Ana sayfa (19 bayraklı dönen yuvarlak masa, delegasyon penceresi, EN/TR dil desteği ve forum bölümleri) |
+| `index.html` | Ana sayfa (19 bayraklı dönen stand, delegasyon penceresi, EN/TR dil desteği ve forum bölümleri) |
 | `program.html` | Dört günlük programın tamamı (metinler `js/i18n-data.js` içinde) |
 | `organizers.html` | Kurumlar ve ekipler (kişiler `js/team-data.js` içinde) |
 | `partnership.html` | Ortaklık seçenekleri |
-| `js/home-motion.js` | Ana sayfadaki kaydırma hareketleri (birleşen masa, ülke isimlikleri, uzlaşılan metin, nehir ve köprüler) |
-| `js/ribbons.js` | Kayan yazı şeritleri (ana sayfa, organizatörler, ortaklık) |
-| `js/page-motion.js` | Program, organizatörler ve ortaklık sayfalarındaki hareketler (dönen masa, gün teknesi, yerine gelen kartlar) |
+| `js/home-motion.js` | Ana sayfadaki kaydırma hareketleri (birleşen masa, uzlaşılan metin, dört günün çizgisi) |
+| `js/page-motion.js` | Program, organizatörler ve ortaklık sayfalarındaki hareketler (fotoğraflı başlık, gün çizgisi, yerine gelen kartlar) |
 | `js/site-shell.js` | Bütün sayfaların ortak üst menüsü ve alt bilgisi |
 | `apply.html` | Başvuru seçenekleri sayfası (delege / gözlemci) |
 | `apply-form.html` | Başvuru formu sayfası (`?track=sim`, `gen` veya `partner`) |

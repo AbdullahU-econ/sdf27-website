@@ -31,9 +31,8 @@
     return '<' + tag + ' class="capsule-brand"' + (attrs || '') + '>' +
       '<img src="assets/sdf27-emblem.svg" alt="" class="capsule-logo-img" />' +
       '<span class="capsule-brand-stack">' +
-      '<span class="capsule-brand-main">SARAJEVO</span>' +
-      '<span class="capsule-brand-sub">DIPLOMACY FORUM <em>’27</em></span>' +
-      '</span></' + tag + '>';
+      '<span>SARAJEVO</span><span>DIPLOMACY</span><span>FORUM</span></span>' +
+      '<span class="capsule-brand-year">’27</span></' + tag + '>';
   }
 
   function languageOption(code, name) {
@@ -90,14 +89,13 @@
     return '' +
       '<footer id="siteFooter" class="site-footer"><div class="sdf-container"><div class="footer-grid">' +
       '<div class="footer-about">' +
-      '<div class="footer-brand"><img src="assets/sdf27-emblem.svg" alt="" class="footer-logo-img" />' +
-      '<span>SARAJEVO DIPLOMACY FORUM <em>’27</em></span></div>' +
+      brand('div') +
       '<p class="footer-motto" data-i18n="footer.motto">“From Sarajevo to a More Peaceful World”</p>' +
       '<p data-i18n="footer.venue">International University of Sarajevo (IUS) · 3–6 May 2027</p>' +
       '<p data-i18n="footer.organisersLine">Co-organised by IUS Law Club &amp; Genç Diplomasi Derneği (GDD)</p>' +
       '</div>' +
       '<ul class="footer-links">' + links + '</ul>' +
-      '</div><div class="footer-bottom"><span data-i18n="footer.rights">© 2027 Sarajevo Diplomacy Forum.</span></div></div></footer>';
+      '</div><div class="footer-bottom"><span class="lily-mark" aria-hidden="true"></span><span data-i18n="footer.rights">© 2027 Sarajevo Diplomacy Forum.</span></div></div></footer>';
   }
 
   /* Inserts where the calling inline <script> stands, so nothing pops in later */
