@@ -40,7 +40,7 @@
 
   /* Lengths are in flag lengths. RING: poles; CAM: viewer to the front pole; EYE: eye level in pole heights */
   var RING = 2.4;
-  var CAM = 5.5;
+  var CAM = 7.5;
   var EYE = 0.55;
   var RIM = RING + 0.42;       // Upper step of the stand
   var RIM_LOW = RING + 0.75;   // Lower step
@@ -1252,7 +1252,7 @@
       var areaW = sw;
       var top = small ? 86 : 118;
       var edgeY = sh;
-      var share = small ? 0.4 : 0.2;
+      var share = small ? 0.3 : 0.145;
       if (opts.home) {
         top = 12;
         edgeY = sh - 14;
@@ -1262,7 +1262,7 @@
         else if (dockEl) edgeY = sh - 80 + (dockEl.offsetTop - sh + 80) * panelShift;
         edgeY -= small ? (sh > 700 ? 64 : 10) : 96;
         if (!small) {
-          share += 0.075 * panelShift;
+          share += 0.055 * panelShift;
           top += 44 * (1 - panelShift);   // Clear of the minimised panel
         }
       }

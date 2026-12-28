@@ -2911,13 +2911,13 @@ main,
 
 .home-stand {
   position: relative;
-  height: clamp(25rem, 74vh, 44rem);
+  height: clamp(22rem, 58vh, 36rem);
   margin-top: 1.5rem;
 }
 
 @media (max-width: 679px) {
   .home-stand {
-    height: 26rem;
+    height: 20rem;
   }
 }
 
