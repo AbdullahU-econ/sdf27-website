@@ -206,6 +206,7 @@
     renderFihristDelegations();
     renderProgram();
     renderHomeCountry();
+    labelHeroVideo();
     openSeat();
     renderTeams();
     renderDelegationDrawerContent();
@@ -642,6 +643,61 @@
           '<ol class="session-list">' + sessions + '</ol></section>';
       }).join('');
     }
+  }
+
+  /* Muted clip behind the hero title. Placeholder: see the note at #heroVideoBtn in index.html */
+  function labelHeroVideo() {
+    var btn = document.getElementById('heroVideoBtn');
+    if (btn) btn.setAttribute('aria-label', t(btn.classList.contains('is-paused') ? 'hero.videoPlay' : 'hero.videoPause'));
+  }
+
+  function initHeroVideo() {
+    var btn = document.getElementById('heroVideoBtn');
+    var local = global.location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(global.location.hostname);
+    /* Phones and visitors who ask for less motion keep the photograph */
+    if (!btn || !local || prefersReducedMotion() || global.innerWidth < 768) return;
+
+    var start = Number(btn.getAttribute('data-start'));
+    var end = start + Number(btn.getAttribute('data-length'));
+    var video = document.createElement('video');
+    var wanted = true;
+    video.className = 'hero-video';
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = 'auto';
+
+    function play() {
+      var p = video.play();
+      if (p) p.catch(function () {});
+    }
+    function restart() {
+      video.currentTime = start;
+      if (wanted) play();
+    }
+    video.addEventListener('loadedmetadata', restart);
+    video.addEventListener('timeupdate', function () { if (video.currentTime >= end) restart(); });
+    video.addEventListener('ended', restart);
+    video.addEventListener('playing', function () {
+      video.classList.add('is-ready');
+      btn.hidden = false;
+    });
+    /* No file yet: the photograph stays */
+    video.addEventListener('error', function () { video.remove(); });
+
+    btn.addEventListener('click', function () {
+      wanted = !wanted;
+      btn.classList.toggle('is-paused', !wanted);
+      if (wanted) play();
+      else video.pause();
+      labelHeroVideo();
+    });
+    new IntersectionObserver(function (entries) {
+      if (!entries[entries.length - 1].isIntersecting) video.pause();
+      else if (wanted && video.readyState) play();
+    }).observe(document.getElementById('heroStage'));
+
+    video.src = btn.getAttribute('data-src');
+    document.getElementById('hallBackdrop').appendChild(video);
   }
 
   /* Name under the flag stand on the home page; #delegations=XXX opens that country's file */
@@ -1313,6 +1369,7 @@
     bindCredentialFoilTilt();
     initScrollRevealAndSpotlights();
     bindEvents();
+    initHeroVideo();
     scrollToRenderedHash();
     openChamberFromHash();
     global.addEventListener('hashchange', openChamberFromHash);

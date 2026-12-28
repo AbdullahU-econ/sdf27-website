@@ -44,7 +44,9 @@
         dragHint: 'Drag · Scroll · Arrow Keys',
         stageBadge: 'Ministerial Summit Stage',
         prevLabel: 'Previous Delegation',
-        nextLabel: 'Next Delegation'
+        nextLabel: 'Next Delegation',
+        videoPause: 'Pause the background video',
+        videoPlay: 'Play the background video'
       },
       chamber: {
         pullLabel: 'Delegations',
@@ -359,7 +361,9 @@
         dragHint: 'Povuci · Pomjeri · Strelice',
         stageBadge: 'Ministarska samitska dvorana',
         prevLabel: 'Prethodna delegacija',
-        nextLabel: 'Sljedeća delegacija'
+        nextLabel: 'Sljedeća delegacija',
+        videoPause: 'Pauziraj video u pozadini',
+        videoPlay: 'Pokreni video u pozadini'
       },
       chamber: {
         pullLabel: 'Delegacije',
@@ -673,7 +677,9 @@
         dragHint: 'Sürükle · Kaydır · Ok Tuşları',
         stageBadge: 'Bakanlar Zirvesi Sahnesi',
         prevLabel: 'Önceki Delegasyon',
-        nextLabel: 'Sonraki Delegasyon'
+        nextLabel: 'Sonraki Delegasyon',
+        videoPause: 'Arka plan videosunu durdur',
+        videoPlay: 'Arka plan videosunu oynat'
       },
       chamber: {
         pullLabel: 'Delegasyonlar',
