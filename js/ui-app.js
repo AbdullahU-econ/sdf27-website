@@ -653,9 +653,8 @@
 
   function initHeroVideo() {
     var btn = document.getElementById('heroVideoBtn');
-    var local = global.location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(global.location.hostname);
     /* Phones and visitors who ask for less motion keep the photograph */
-    if (!btn || !local || prefersReducedMotion() || global.innerWidth < 768) return;
+    if (!btn || prefersReducedMotion() || global.innerWidth < 768) return;
 
     var start = Number(btn.getAttribute('data-start'));
     var end = start + Number(btn.getAttribute('data-length'));
@@ -697,7 +696,9 @@
     }).observe(document.getElementById('heroStage'));
 
     video.src = btn.getAttribute('data-src');
-    document.getElementById('hallBackdrop').appendChild(video);
+    var veil = document.createElement('div');
+    veil.className = 'hero-video-veil';
+    document.getElementById('hallBackdrop').append(video, veil);
   }
 
   /* Name under the flag stand on the home page; #delegations=XXX opens that country's file */

@@ -13,9 +13,9 @@
   /* inBar: also shown directly in the top bar on wide screens */
   var LINKS = [
     { id: 'home', href: home + '#heroStage', key: 'nav.homeBtn', text: 'Home' },
-    { id: 'about', href: home + '#about', key: 'nav.about', text: 'About' },
+    { id: 'about', href: home + '#about', key: 'nav.about', text: 'About', inBar: true },
     { id: 'program', href: 'program.html', key: 'nav.program', text: 'Programme', inBar: true },
-    { id: 'delegations', href: home + '#delegations', key: 'nav.delegations', text: 'Delegations' },
+    { id: 'delegations', href: home + '#delegations', key: 'nav.delegations', text: 'Delegations', inBar: true },
     { id: 'organizers', href: 'organizers.html', key: 'nav.organizers', text: 'Organisers', inBar: true },
     { id: 'partnership', href: 'partnership.html', key: 'nav.partnership', text: 'Partnership', inBar: true },
     { id: 'apply', href: 'apply.html', key: 'nav.applyBtn', text: 'Apply' }
@@ -55,6 +55,7 @@
       brand('a', ' href="' + home + '#heroStage" aria-label="Sarajevo Diplomacy Forum ’27"') +
       '<div class="capsule-controls">' +
       '<div class="capsule-links">' + bar + '</div>' +
+      '<a href="apply.html" id="navApplyBtn" class="btn-gold capsule-cta"' + (page === 'apply' ? ' aria-current="page"' : '') + ' data-i18n="nav.applyBtn">Apply</a>' +
       '<div class="lang-dropdown" id="langDropdown">' +
       '<button type="button" id="langDropdownBtn" class="lang-dropdown-trigger" aria-haspopup="listbox" aria-expanded="false" aria-label="Select Language">' +
       '<span id="langActiveCode" class="lang-active-code">EN</span>' +
@@ -63,10 +64,8 @@
       '<div id="langDropdownMenu" class="lang-dropdown-menu" role="listbox" aria-label="Languages">' +
       languageOption('en', 'English') + languageOption('bs', 'Bosanski') + languageOption('tr', 'Türkçe') +
       '</div></div>' +
-      '<button type="button" id="navIndexBtn" class="capsule-ghost-btn" aria-expanded="false" aria-controls="protocolIndexOverlay" data-i18n-aria="nav.indexBtn" aria-label="Menu">' +
-      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><line x1="4" y1="8" x2="20" y2="8"></line><line x1="4" y1="16" x2="20" y2="16"></line></svg>' +
-      '<span class="capsule-index-label" data-i18n="nav.indexBtn">Menu</span></button>' +
-      '<a href="apply.html" id="navApplyBtn" class="btn-gold capsule-cta" data-i18n="nav.applyBtn">Apply</a>' +
+      '<button type="button" id="navIndexBtn" class="capsule-menu-btn" aria-expanded="false" aria-controls="protocolIndexOverlay" data-i18n-aria="nav.indexBtn" aria-label="Menu">' +
+      '<svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 5h24M1 13h24M1 21h24"></path></svg></button>' +
       '</div></nav></header>' +
 
       '<aside id="protocolIndexOverlay" class="fihrist-overlay" role="dialog" aria-modal="true" aria-hidden="true" data-i18n-aria="nav.indexBtn" aria-label="Menu"><div class="fihrist-inner">' +
